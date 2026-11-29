@@ -336,14 +336,45 @@ int runCli(const CliOptions& options) {
         return 0;
     }
 
+    if (options.command == "checkout") {
+        string isbn = trim(options.isbn);
+        string userId = trim(options.userId);
+        if (isbn.empty() || userId.empty()) {
+            printError("l'ISBN et l'identifiant sont obligatoires.");
+            return 2;
+        }
+        Book* book = library.findBookByISBN(isbn);
+        if (book == nullptr) {
+            printError("aucun livre avec l'ISBN " + isbn + ".");
+            return 2;
+        }
+        if (library.findUserById(userId) == nullptr) {
+            printError("aucun utilisateur avec l'identifiant " + userId + ".");
+            return 2;
+        }
+        if (!book->getAvailability()) {
+            string borrower = book->getBorrowerId();
+            if (User* user = library.findUserById(borrower)) {
+                borrower = user->getName();
+            }
+            printError("emprunt impossible : « " + book->getTitle() +
+                       " » est déjà emprunté par " + borrower + ".");
+            return 2;
+        }
+
+        library.checkOutBook(isbn, userId);
+        if (!fileManager.saveLibraryData(library)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 1;
+        }
+
+        printState(library);
+        return 0;
+    }
+
     bool ok = false;
     string message;
-    if (options.command == "checkout") {
-        ok = library.checkOutBook(options.isbn, options.userId);
-        if (!ok) {
-            message = "emprunt impossible : vérifiez l'ISBN, l'identifiant et la disponibilité.";
-        }
-    } else if (options.command == "return") {
+    if (options.command == "return") {
         ok = library.returnBook(options.isbn);
         if (!ok) {
             message = "retour impossible : vérifiez l'ISBN et que le livre est emprunté.";

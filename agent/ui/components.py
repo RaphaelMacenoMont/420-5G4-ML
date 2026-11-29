@@ -398,8 +398,9 @@ class FormDialog(ctk.CTkToplevel):
 
     `on_submit` reçoit les valeurs (dans l'ordre des champs) et renvoie `None`
     en cas de succès, ou un message d'erreur à afficher sans fermer la fenêtre.
-    Sans champ (`fields=()`), la fenêtre sert de confirmation : le texte
-    `message` est alors affiché sous le titre.
+    `initial` permet de préremplir les champs. Sans champ (`fields=()`), la
+    fenêtre sert de confirmation : le texte `message` est alors affiché sous le
+    titre.
     """
 
     def __init__(
@@ -410,6 +411,7 @@ class FormDialog(ctk.CTkToplevel):
         on_submit: Callable[[list[str]], str | None],
         submit_label: str = "Ajouter",
         message: str = "",
+        initial: Sequence[str] = (),
     ) -> None:
         super().__init__(master)
         self.withdraw()
@@ -442,14 +444,14 @@ class FormDialog(ctk.CTkToplevel):
                 text_color=theme.ON_DARK,
                 anchor="w",
                 justify="left",
-                wraplength=290,
+                wraplength=330 if fields else 290,
             ).pack(fill="x", padx=theme.GAP + 6, pady=(0, theme.GAP - 2))
 
         self._entries: list[SearchField] = []
         if fields:
             form = ctk.CTkFrame(card, fg_color="transparent")
             form.pack(fill="x", padx=theme.GAP + 6)
-            for label, placeholder in fields:
+            for position, (label, placeholder) in enumerate(fields):
                 ctk.CTkLabel(
                     form,
                     text=label.upper(),
@@ -459,6 +461,8 @@ class FormDialog(ctk.CTkToplevel):
                 ).pack(fill="x")
                 entry = SearchField(form, placeholder=placeholder, height=44, width=320)
                 entry.pack(fill="x", pady=(2, theme.GAP - 4))
+                if position < len(initial):
+                    entry.insert(0, initial[position])
                 self._entries.append(entry)
 
         self._error = ctk.CTkLabel(

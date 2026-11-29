@@ -32,6 +32,8 @@ Le binaire peut aussi renvoyer son état en JSON, sans passer par le menu :
 `--checkout` et `--return` appliquent la règle métier correspondante,
 sauvegardent les fichiers puis renvoient l'état à jour. Un livre ajouté est
 toujours disponible, un utilisateur ajouté n'a aucun emprunt, et un livre
-emprunté ne peut pas être supprimé. Le JSON est écrit sur stdout, les erreurs
-sur stderr, et le code de sortie vaut `2` si l'opération est refusée.
-L'interface de `ui/` utilise ce mode comme backend.
+emprunté ne peut pas être supprimé. Un emprunt est refusé si l'ISBN ou
+l'utilisateur est inconnu, ou si le livre est déjà emprunté (le message nomme
+alors l'emprunteur). Le JSON est écrit sur stdout, les erreurs sur stderr, et
+le code de sortie vaut `2` si l'opération est refusée. L'interface de `ui/`
+utilise ce mode comme backend.

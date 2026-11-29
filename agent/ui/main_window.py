@@ -1,8 +1,8 @@
 """Fenêtre principale : livres et utilisateurs lus via le binaire C++.
 
-L'ajout de livre et d'utilisateur (`--add-book`, `--add-user`) ainsi que la
-suppression de livre (`--remove-book`) sont branchés. Emprunter et Retourner
-restent visibles mais désactivés tant que leurs commandes ne sont pas branchées.
+L'ajout de livre et d'utilisateur (`--add-book`, `--add-user`), l'emprunt
+(`--checkout`) et la suppression de livre (`--remove-book`) sont branchés.
+Retourner reste visible mais désactivé tant que sa commande n'est pas branchée.
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ class MainWindow(ctk.CTk):
         self._items: list[Book | User] = []
         self._search_job: str | None = None
         self._notice: str | None = None
+        # Dernier utilisateur consulté : sert à préremplir le dialogue d'emprunt.
+        self._last_user_id = ""
 
         self.title("Gestion de bibliothèque")
         theme.apply(self)
@@ -105,7 +107,7 @@ class MainWindow(ctk.CTk):
         self._actions = ActionBar(
             side,
             (
-                ("Emprunter", lambda: None),
+                ("Emprunter", self._borrow),
                 ("Retourner", lambda: None),
                 ("Supprimer", self._delete_book),
             ),
@@ -289,9 +291,15 @@ class MainWindow(ctk.CTk):
         self._info.set_fields(
             self._book_fields(item) if isinstance(item, Book) else self._user_fields(item)
         )
-        # Emprunt et retour ne sont pas encore branchés ; la suppression ne
-        # concerne que les livres.
-        self._actions.set_enabled(False, False, isinstance(item, Book))
+        if isinstance(item, User):
+            self._last_user_id = item.user_id
+        # Emprunter ne concerne que les livres disponibles, supprimer les
+        # livres ; Retourner n'est pas encore branché.
+        self._actions.set_enabled(
+            isinstance(item, Book) and item.available,
+            False,
+            isinstance(item, Book),
+        )
 
     def _add_book(self) -> None:
         FormDialog(
@@ -344,6 +352,40 @@ class MainWindow(ctk.CTk):
         self._search.clear()
         self.reload(notice=f"Utilisateur ajouté : {name}")
         self._reveal(user_id)
+        return None
+
+    def _borrow(self) -> None:
+        item = self._current_item()
+        if not isinstance(item, Book) or not item.available:
+            return
+        FormDialog(
+            self,
+            "Emprunter un livre",
+            (("Identifiant de l'utilisateur", "ex. USR001"),),
+            on_submit=self._submit_borrow,
+            submit_label="Emprunter",
+            message=f"« {item.title} » — ISBN {item.isbn}",
+            initial=(self._last_user_id,),
+        ).open()
+
+    def _submit_borrow(self, values: list[str]) -> str | None:
+        """Enregistre l'emprunt ; renvoie le message d'erreur à afficher, ou None."""
+        item = self._current_item()
+        if not isinstance(item, Book):
+            return "Aucun livre sélectionné."
+        user_id = values[0].strip()
+        if not user_id:
+            return "L'identifiant de l'utilisateur est obligatoire."
+        try:
+            self._backend.checkout(item.isbn, user_id)
+        except BackendError as error:
+            return str(error)
+
+        user = self._backend.user(user_id)
+        borrower = user.name if user is not None else user_id
+        self._last_user_id = user_id
+        self.reload(notice=f"Livre emprunté : {item.title} — {borrower}")
+        self._reveal(item.isbn)
         return None
 
     def _reveal(self, key: str) -> None:

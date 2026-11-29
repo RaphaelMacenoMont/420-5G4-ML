@@ -56,12 +56,19 @@ Sur l'onglet Livre, le bouton « Supprimer » demande confirmation puis appelle
 affiché dans le dialogue ; sinon le livre disparaît de la liste et le statut
 indique sa suppression.
 
-Emprunter et Retourner sont visibles mais désactivés en attendant le
-branchement de leurs commandes.
+Le bouton « Emprunter » s'active pour un livre disponible sélectionné. Le
+dialogue rappelle le livre et demande l'identifiant de l'utilisateur, prérempli
+avec le dernier utilisateur consulté dans l'onglet Utilisateur. Il appelle
+`--checkout` : un identifiant inconnu ou un livre déjà emprunté est refusé avec
+le message du binaire, sinon le panneau d'info passe à « Emprunté par … » et le
+statut indique l'emprunt.
+
+Retourner reste visible mais désactivé en attendant le branchement de sa
+commande.
 
 L'interface n'appelle que le binaire (`--list`, `--add-book`, `--add-user`,
-`--remove-book`), qui renvoie du JSON. Les règles métier et le format de
-stockage restent donc uniquement côté C++.
+`--remove-book`, `--checkout`), qui renvoie du JSON. Les règles métier et le
+format de stockage restent donc uniquement côté C++.
 
 ## Interface de test (maquette)
 
