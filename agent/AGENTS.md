@@ -69,6 +69,9 @@ python app.py                  # -d ../data --binary ../build/bibliotheque
   (`components.FormDialog` → `backend.add_book` / `backend.add_user` /
   `backend.remove_book` / `backend.checkout` / `backend.return_book`); the loan
   dialog picks the user from a dropdown of `Nom (identifiant)`.
+- The Livre tab has a `components.FilterBar` (Tous / Disponibles / Empruntés)
+  combined with the search; it stays active across tabs and the list selection
+  moves to the neighbour when an action removes the current book from the filter.
 - Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
   `app.after(500, app.destroy)`, `app.mainloop()`.
 - `test_interface.py` is the standalone component gallery on fake data; it does

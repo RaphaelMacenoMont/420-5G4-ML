@@ -13,6 +13,7 @@ import theme
 from backend import BackendError, Book, LibraryBackend, User, normalize
 from components import (
     ActionBar,
+    FilterBar,
     FormDialog,
     InfoPanel,
     ListPanel,
@@ -25,6 +26,8 @@ from components import (
 TABS = ("Livre", "Utilisateur")
 INFO_TITLES = ("Info livre", "Info utilisateur")
 SEARCH_PLACEHOLDERS = ("Titre, auteur ou ISBN", "Nom ou identifiant")
+BOOK_FILTERS = ("Tous", "Disponibles", "Empruntés")
+FILTER_ALL, FILTER_AVAILABLE, FILTER_BORROWED = range(len(BOOK_FILTERS))
 
 
 class MainWindow(ctk.CTk):
@@ -37,6 +40,7 @@ class MainWindow(ctk.CTk):
         self._tab_index = 0
         self._selected = 0
         self._items: list[Book | User] = []
+        self._filter_index = FILTER_ALL
         self._search_job: str | None = None
         self._notice: str | None = None
         # Dernier utilisateur consulté : sert à préremplir le dialogue d'emprunt.
@@ -93,8 +97,21 @@ class MainWindow(ctk.CTk):
         body.grid_columnconfigure(0, weight=2, uniform="body")
         body.grid_columnconfigure(1, weight=1, minsize=330, uniform="body")
 
-        self._list = ListPanel(body, on_select=self._on_row_select)
-        self._list.grid(row=0, column=0, sticky="nsew", padx=(0, theme.GAP))
+        left = ctk.CTkFrame(body, fg_color=theme.BACKGROUND, corner_radius=0)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, theme.GAP))
+        left.grid_rowconfigure(1, weight=1)
+        left.grid_columnconfigure(0, weight=1)
+
+        self._filters = FilterBar(
+            left,
+            BOOK_FILTERS,
+            on_change=self._on_filter,
+            active=self._filter_index,
+        )
+        self._filters.grid(row=0, column=0, sticky="w", pady=(0, theme.GAP - 2))
+
+        self._list = ListPanel(left, on_select=self._on_row_select)
+        self._list.grid(row=1, column=0, sticky="nsew")
 
         side = ctk.CTkFrame(body, fg_color=theme.BACKGROUND, corner_radius=0)
         side.grid(row=0, column=1, sticky="nsew")
@@ -182,7 +199,11 @@ class MainWindow(ctk.CTk):
         needle = normalize(self._search.get()).strip()
 
         source = self._source()
-        self._items = [item for item in source if self._matches(item, needle)]
+        self._items = [
+            item
+            for item in source
+            if self._passes_filter(item) and self._matches(item, needle)
+        ]
 
         if not self._items:
             self._list.set_items([])
@@ -193,7 +214,9 @@ class MainWindow(ctk.CTk):
             self._status.set_status(self._summary(needle))
             return
 
-        index = 0
+        # Si l'élément précédent a quitté la liste (filtre ou action), on garde
+        # la position atteinte plutôt que de revenir en haut.
+        index = min(self._selected, len(self._items) - 1)
         if previous is not None:
             for position, item in enumerate(self._items):
                 if self._key(item) == self._key(previous):
@@ -205,13 +228,27 @@ class MainWindow(ctk.CTk):
     def _source(self) -> list[Book | User]:
         return self._backend.books if self._tab_index == 0 else self._backend.users
 
+    def _passes_filter(self, item: Book | User) -> bool:
+        """Applique le filtre d'état de l'onglet Livre (sans effet ailleurs)."""
+        if self._tab_index != 0 or not isinstance(item, Book):
+            return True
+        if self._filter_index == FILTER_AVAILABLE:
+            return item.available
+        if self._filter_index == FILTER_BORROWED:
+            return not item.available
+        return True
+
+    @property
+    def _filter_active(self) -> bool:
+        return self._tab_index == 0 and self._filter_index != FILTER_ALL
+
     def _summary(self, needle: str) -> str:
         stats = self._backend.stats
         base = (
             f"{stats.books} livres · {stats.available} disponibles · "
             f"{stats.borrowed} empruntés · {stats.users} utilisateurs"
         )
-        if needle:
+        if needle or self._filter_active:
             count = len(self._items)
             plural = "s" if count != 1 else ""
             base = f"{count} résultat{plural} sur {len(self._source())} — {base}"
@@ -223,6 +260,10 @@ class MainWindow(ctk.CTk):
         if needle:
             return f"Aucun résultat pour « {self._search.get().strip()} »."
         if self._tab_index == 0:
+            if self._filter_index == FILTER_AVAILABLE:
+                return "Aucun livre disponible."
+            if self._filter_index == FILTER_BORROWED:
+                return "Aucun livre emprunté."
             return "Aucun livre dans la bibliothèque."
         return "Aucun utilisateur enregistré."
 
@@ -259,11 +300,18 @@ class MainWindow(ctk.CTk):
         self._search.clear()
         self._search.set_placeholder(SEARCH_PLACEHOLDERS[index])
         if index == 0:
+            self._filters.grid()
             self._add_book_button.grid()
             self._add_user_button.grid_remove()
         else:
+            self._filters.grid_remove()
             self._add_book_button.grid_remove()
             self._add_user_button.grid()
+        self._refresh()
+
+    def _on_filter(self, index: int) -> None:
+        self._filter_index = index
+        self._notice = None
         self._refresh()
 
     def _on_search(self, _text: str) -> None:
@@ -435,8 +483,14 @@ class MainWindow(ctk.CTk):
                 for position, item in enumerate(self._items)
                 if self._key(item) == key
             ),
-            0,
+            None,
         )
+        # Sous un filtre actif, l'élément peut ne plus être affiché : on garde
+        # alors la position voisine plutôt que de revenir au début.
+        if index is None:
+            index = min(self._selected, len(self._items) - 1)
+        if index < 0:
+            return
         self._list.select(index)
         self._list.see(index)
 

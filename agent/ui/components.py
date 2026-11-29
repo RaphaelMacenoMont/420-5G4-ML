@@ -205,6 +205,54 @@ class TabBar(ctk.CTkFrame):
             self._on_select(index, self._buttons[index].cget("text"))
 
 
+class FilterBar(ctk.CTkFrame):
+    """Groupe de pilules pour filtrer une liste, une seule active à la fois."""
+
+    def __init__(
+        self,
+        master,
+        filters: Sequence[str],
+        on_change: Callable[[int], None] | None = None,
+        active: int = 0,
+        height: int = 36,
+        **kwargs,
+    ) -> None:
+        super().__init__(master, fg_color="transparent", corner_radius=0, **kwargs)
+        self._on_change = on_change
+        self._buttons: list[PillButton] = []
+        self._index = 0
+        for index, label in enumerate(filters):
+            button = PillButton(
+                self,
+                label,
+                command=lambda i=index: self.select(i),
+                width=124,
+                height=height,
+                font_size=theme.FONT_SMALL,
+            )
+            button.pack(side="left", padx=(0, theme.GAP - 4))
+            self._buttons.append(button)
+        if self._buttons:
+            self.select(active, notify=False)
+
+    @property
+    def active(self) -> int:
+        return self._index
+
+    @property
+    def filters(self) -> tuple[str, ...]:
+        return tuple(button.cget("text") for button in self._buttons)
+
+    def select(self, index: int, notify: bool = True) -> None:
+        if not 0 <= index < len(self._buttons):
+            return
+        self._index = index
+        for i, button in enumerate(self._buttons):
+            button.set_selected(i == index)
+        if notify and self._on_change is not None:
+            self._on_change(index)
+
+
 class ListPanel(ctk.CTkFrame):
     """Panneau arrondi contenant une liste défilante de lignes-pilules."""
 

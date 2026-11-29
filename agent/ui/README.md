@@ -42,6 +42,13 @@ Options :
 Onglets Livre et Utilisateur, recherche (titre, auteur, ISBN, nom, identifiant),
 panneaux d'info, compteurs et bouton « Rafraîchir ».
 
+L'onglet Livre ajoute un filtre d'état au-dessus de la liste : « Tous »,
+« Disponibles » ou « Empruntés ». Le filtre se cumule avec la recherche, reste
+actif quand on passe sur l'onglet Utilisateur, et la barre de statut annonce
+alors le nombre de résultats sur le total. Si une action fait sortir le livre du
+filtre courant (emprunt sous « Disponibles », retour sous « Empruntés »), la
+liste se met à jour et la sélection glisse sur le livre voisin.
+
 L'onglet Livre propose « Ajouter un livre » : un dialogue demande titre, auteur
 et ISBN, puis appelle `bibliotheque -d <dir> --add-book`. Un ISBN déjà présent
 ou un champ vide est refusé, avec le message du binaire affiché dans le
