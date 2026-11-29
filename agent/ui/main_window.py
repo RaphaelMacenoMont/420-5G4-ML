@@ -23,6 +23,7 @@ from components import (
 
 TABS = ("Livre", "Utilisateur")
 INFO_TITLES = ("Info livre", "Info utilisateur")
+SEARCH_PLACEHOLDERS = ("Titre, auteur ou ISBN", "Nom ou identifiant")
 
 
 class MainWindow(ctk.CTk):
@@ -74,7 +75,11 @@ class MainWindow(ctk.CTk):
         self._tabbar = TabBar(header, TABS, on_select=self._on_tab)
         self._tabbar.grid(row=0, column=0, sticky="w")
 
-        self._search = SearchField(header, on_change=self._on_search)
+        self._search = SearchField(
+            header,
+            on_change=self._on_search,
+            placeholder=SEARCH_PLACEHOLDERS[0],
+        )
         self._search.grid(row=0, column=1, sticky="ew", padx=(theme.GAP, 13), pady=13)
 
     def _build_body(self) -> None:
@@ -223,6 +228,7 @@ class MainWindow(ctk.CTk):
         self._tab_index = index
         self._selected = 0
         self._search.clear()
+        self._search.set_placeholder(SEARCH_PLACEHOLDERS[index])
         self._refresh()
 
     def _on_search(self, _text: str) -> None:

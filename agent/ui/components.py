@@ -138,6 +138,18 @@ class SearchField(ctk.CTkEntry):
         if self.focus_get() is not self._entry:
             self._activate_placeholder()
 
+    def set_placeholder(self, text: str) -> None:
+        """Change le texte d'invite sans toucher au contenu saisi.
+
+        On modifie l'attribut directement au lieu d'utiliser
+        `configure(placeholder_text=...)` : ce dernier active l'invite même
+        quand le champ vide a le focus, et la frappe suivante s'y ajouterait.
+        """
+        self._placeholder_text = text
+        if self._placeholder_text_active:
+            self._entry.delete(0, "end")
+            self._entry.insert(0, text)
+
 
 class TabBar(ctk.CTkFrame):
     """Barre d'onglets en pilules, un seul onglet actif à la fois."""
