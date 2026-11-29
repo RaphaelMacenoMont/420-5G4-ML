@@ -1,8 +1,8 @@
 """Fenêtre principale : livres et utilisateurs lus via le binaire C++.
 
-Cette étape est en lecture seule : les boutons d'action sont visibles pour
-montrer la mise en page, mais désactivés tant que les commandes d'écriture ne
-sont pas branchées.
+L'ajout de livre est branché sur la commande machine `--add-book`. Les autres
+actions (emprunt, retour, suppression) restent visibles mais désactivées tant
+que leurs commandes ne sont pas branchées.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import theme
 from backend import BackendError, Book, LibraryBackend, User, normalize
 from components import (
     ActionBar,
+    FormDialog,
     InfoPanel,
     ListPanel,
     PillButton,
@@ -37,6 +38,7 @@ class MainWindow(ctk.CTk):
         self._selected = 0
         self._items: list[Book | User] = []
         self._search_job: str | None = None
+        self._notice: str | None = None
 
         self.title("Gestion de bibliothèque")
         theme.apply(self)
@@ -123,7 +125,17 @@ class MainWindow(ctk.CTk):
         footer.grid_columnconfigure(0, weight=1)
 
         self._status = StatusBar(footer)
-        self._status.grid(row=0, column=0, sticky="w")
+        self._status.grid(row=0, column=0, sticky="w", padx=(0, theme.GAP))
+
+        self._add_button = PillButton(
+            footer,
+            "Ajouter un livre",
+            command=self._add_book,
+            height=34,
+            width=160,
+            font_size=theme.FONT_SMALL,
+        )
+        self._add_button.grid(row=0, column=1, sticky="e", padx=(0, theme.GAP))
 
         PillButton(
             footer,
@@ -132,13 +144,14 @@ class MainWindow(ctk.CTk):
             height=34,
             width=130,
             font_size=theme.FONT_SMALL,
-        ).grid(row=0, column=1, sticky="e")
+        ).grid(row=0, column=2, sticky="e")
 
     # --- Données -----------------------------------------------------------
 
-    def reload(self) -> None:
+    def reload(self, notice: str | None = None) -> None:
         """Recharge l'état depuis le binaire C++."""
         self._cancel_search()
+        self._notice = notice
         try:
             self._backend.refresh()
         except BackendError as error:
@@ -189,7 +202,9 @@ class MainWindow(ctk.CTk):
             count = len(self._items)
             plural = "s" if count != 1 else ""
             base = f"{count} résultat{plural} sur {len(self._source())} — {base}"
-        return f"{base} — lecture seule"
+        if self._notice:
+            return f"{self._notice} — {base}"
+        return base
 
     def _empty_message(self, needle: str) -> str:
         if needle:
@@ -227,12 +242,18 @@ class MainWindow(ctk.CTk):
         self._cancel_search()
         self._tab_index = index
         self._selected = 0
+        self._notice = None
         self._search.clear()
         self._search.set_placeholder(SEARCH_PLACEHOLDERS[index])
+        if index == 0:
+            self._add_button.grid()
+        else:
+            self._add_button.grid_remove()
         self._refresh()
 
     def _on_search(self, _text: str) -> None:
         # Léger différé : on évite de refiltrer la liste à chaque frappe.
+        self._notice = None
         self._cancel_search()
         self._search_job = self.after(120, self._run_search)
 
@@ -255,8 +276,44 @@ class MainWindow(ctk.CTk):
         self._info.set_fields(
             self._book_fields(item) if isinstance(item, Book) else self._user_fields(item)
         )
-        # Lecture seule pour l'instant : aucune action disponible.
+        # Emprunt, retour et suppression ne sont pas encore branchés.
         self._actions.set_enabled(False, False, False)
+
+    def _add_book(self) -> None:
+        FormDialog(
+            self,
+            "Ajouter un livre",
+            (
+                ("Titre", "Titre du livre"),
+                ("Auteur", "Auteur du livre"),
+                ("ISBN", "ISBN du livre"),
+            ),
+            on_submit=self._submit_book,
+        ).open()
+
+    def _submit_book(self, values: list[str]) -> str | None:
+        """Crée le livre ; renvoie le message d'erreur à afficher, ou None."""
+        title, author, isbn = values
+        if not title or not author or not isbn:
+            return "Le titre, l'auteur et l'ISBN sont obligatoires."
+        try:
+            self._backend.add_book(title, author, isbn)
+        except BackendError as error:
+            return str(error)
+
+        self._search.clear()
+        self.reload(notice=f"Livre ajouté : {title}")
+        index = next(
+            (
+                position
+                for position, item in enumerate(self._items)
+                if isinstance(item, Book) and item.isbn == isbn
+            ),
+            0,
+        )
+        self._list.select(index)
+        self._list.see(index)
+        return None
 
     def _book_fields(self, book: Book) -> list[tuple[str, str]]:
         if book.available:

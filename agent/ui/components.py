@@ -6,6 +6,7 @@ expose des méthodes `set_...()` pour changer d'état sans reconstruire le widge
 
 from __future__ import annotations
 
+import tkinter as tk
 from typing import Callable, Sequence
 
 import customtkinter as ctk
@@ -269,6 +270,21 @@ class ListPanel(ctk.CTkFrame):
         if self._on_select is not None:
             self._on_select(index)
 
+    def see(self, index: int) -> None:
+        """Fait défiler la liste pour rendre la ligne `index` visible."""
+        if not 0 <= index < self._count:
+            return
+        self.update_idletasks()
+        canvas = self._scroll._parent_canvas
+        box = canvas.bbox("all")
+        if not box:
+            return
+        height = box[3] - box[1]
+        if height <= 0:
+            return
+        top = self._rows[index].winfo_y() - box[1]
+        canvas.yview_moveto(max(0.0, min(1.0, top / height)))
+
 
 class InfoPanel(ctk.CTkFrame):
     """Carte d'information : un titre centré puis une liste clé/valeur."""
@@ -367,3 +383,130 @@ class StatusBar(ctk.CTkLabel):
 
     def set_status(self, text: str) -> None:
         self.configure(text=text)
+
+
+class FormDialog(ctk.CTkToplevel):
+    """Fenêtre modale de saisie, réutilisable d'un formulaire à l'autre.
+
+    `on_submit` reçoit les valeurs (dans l'ordre des champs) et renvoie `None`
+    en cas de succès, ou un message d'erreur à afficher sans fermer la fenêtre.
+    """
+
+    def __init__(
+        self,
+        master,
+        title: str,
+        fields: Sequence[tuple[str, str]],
+        on_submit: Callable[[list[str]], str | None],
+        submit_label: str = "Ajouter",
+    ) -> None:
+        super().__init__(master)
+        self.withdraw()
+        self.title(title)
+        self.configure(fg_color=theme.BACKGROUND)
+        self.resizable(False, False)
+        self.transient(master)
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self._on_submit = on_submit
+
+        card = ctk.CTkFrame(
+            self,
+            fg_color=theme.SURFACE,
+            corner_radius=theme.RADIUS_PANEL,
+        )
+        card.pack(fill="both", expand=True, padx=theme.GAP, pady=theme.GAP)
+
+        ctk.CTkLabel(
+            card,
+            text=title,
+            font=theme.font(theme.FONT_TITLE, "bold"),
+            text_color=theme.ON_DARK,
+        ).pack(pady=(theme.GAP, theme.GAP // 2))
+
+        form = ctk.CTkFrame(card, fg_color="transparent")
+        form.pack(fill="x", padx=theme.GAP + 6)
+
+        self._entries: list[SearchField] = []
+        for label, placeholder in fields:
+            ctk.CTkLabel(
+                form,
+                text=label.upper(),
+                font=theme.font(theme.FONT_SMALL),
+                text_color=theme.MUTED,
+                anchor="w",
+            ).pack(fill="x")
+            entry = SearchField(form, placeholder=placeholder, height=44, width=320)
+            entry.pack(fill="x", pady=(2, theme.GAP - 4))
+            self._entries.append(entry)
+
+        self._error = ctk.CTkLabel(
+            card,
+            text="",
+            font=theme.font(theme.FONT_SMALL, "bold"),
+            text_color=theme.ACTIVE,
+            anchor="w",
+            justify="left",
+            wraplength=330,
+        )
+        self._error.pack(fill="x", padx=theme.GAP + 6)
+
+        buttons = ctk.CTkFrame(card, fg_color="transparent")
+        buttons.pack(fill="x", padx=theme.GAP + 6, pady=(theme.GAP - 2, theme.GAP))
+        PillButton(
+            buttons,
+            "Annuler",
+            command=self.close,
+            variant="hover",
+            height=44,
+            width=120,
+            font_size=theme.FONT_LABEL,
+        ).pack(side="left")
+        PillButton(
+            buttons,
+            submit_label,
+            command=self._submit,
+            height=44,
+            width=150,
+            font_size=theme.FONT_LABEL,
+        ).pack(side="right")
+
+        # Les événements clavier d'un champ remontent jusqu'à la fenêtre.
+        self.bind("<Escape>", lambda _event: self.close())
+        self.bind("<Return>", lambda _event: self._submit())
+
+    def open(self) -> None:
+        """Affiche la fenêtre, centrée sur sa fenêtre parente."""
+        self.update_idletasks()
+        self.deiconify()
+        self.update_idletasks()
+
+        width = self.winfo_reqwidth()
+        height = self.winfo_reqheight()
+        parent = self.master
+        x = parent.winfo_rootx() + (parent.winfo_width() - width) // 2
+        y = parent.winfo_rooty() + (parent.winfo_height() - height) // 2
+        self.geometry(f"{width}x{height}+{max(x, 0)}+{max(y, 0)}")
+        self.update()
+
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+        self.lift()
+        if self._entries:
+            self._entries[0].focus_set()
+
+    def close(self) -> None:
+        try:
+            self.grab_release()
+        except tk.TclError:
+            pass
+        self.destroy()
+
+    def _submit(self) -> None:
+        values = [entry.get().strip() for entry in self._entries]
+        error = self._on_submit(values)
+        if error:
+            self._error.configure(text=error)
+            return
+        self.close()

@@ -23,10 +23,10 @@ cmake --build build -j
   (`-Wall -Wextra -Wpedantic`, C++17, no extensions).
 - Menu is interactive stdin. Smoke-test with piped input, e.g.
   `printf '0\n' | ./build/bibliotheque -d data`.
-- Machine mode used by the Python UI: `--list`, `--checkout <isbn> <id>` and
-  `--return <isbn>` print one line of JSON on stdout. `--list` is read-only;
-  the other two save the data files. Errors go to stderr and the exit code is
-  `2` when the operation is refused.
+- Machine mode used by the Python UI: `--list`, `--add-book <titre> <auteur>
+  <isbn>`, `--checkout <isbn> <id>` and `--return <isbn>` print one line of JSON
+  on stdout. `--list` is read-only; the others save the data files. Errors go to
+  stderr and the exit code is `2` when the operation is refused.
 
 ## Layout
 
@@ -49,8 +49,9 @@ cmake --build build -j
 ## Python UI (`ui/`)
 
 Customtkinter window that displays the books and users by calling the C++
-binary (`backend.py` wraps `--list`). It never reads or writes the `.txt` files
-itself. `customtkinter` is not installed system-wide; use the project venv.
+binary (`backend.py` wraps `--list` and `--add-book`). It never reads or writes
+the `.txt` files itself. `customtkinter` is not installed system-wide; use the
+project venv.
 
 ```bash
 cd agent/ui
@@ -63,7 +64,8 @@ python app.py                  # -d ../data --binary ../build/bibliotheque
 - Entry point `app.py`, window class in `main_window.py`, data access in
   `backend.py`, reusable widgets in `components.py`/`theme.py`.
 - Needs X11 (`DISPLAY` + mounted X socket, provided by the devcontainer).
-- Read-only for now: the action buttons are shown but disabled.
+- Book creation is wired (`components.FormDialog` → `backend.add_book`); the
+  other action buttons are shown but disabled.
 - Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
   `app.after(500, app.destroy)`, `app.mainloop()`.
 - `test_interface.py` is the standalone component gallery on fake data; it does

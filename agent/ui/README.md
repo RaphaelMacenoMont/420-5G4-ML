@@ -39,14 +39,20 @@ Options :
 
 ## État actuel
 
-Lecture seule : onglets Livre et Utilisateur, recherche (titre, auteur, ISBN,
-nom, identifiant), panneaux d'info, compteurs et bouton « Rafraîchir ».
+Onglets Livre et Utilisateur, recherche (titre, auteur, ISBN, nom, identifiant),
+panneaux d'info, compteurs et bouton « Rafraîchir ».
+
+L'onglet Livre propose « Ajouter un livre » : un dialogue demande titre, auteur
+et ISBN, puis appelle `bibliotheque -d <dir> --add-book`. Un ISBN déjà présent
+ou un champ vide est refusé, avec le message du binaire affiché dans le
+dialogue. Le nouveau livre apparaît dans la liste et est sélectionné.
 
 Les boutons Emprunter / Retourner / Supprimer sont visibles mais désactivés en
-attendant le branchement des commandes d'écriture.
+attendant le branchement de leurs commandes.
 
-L'interface appelle `bibliotheque -d <dir> --list`, qui renvoie du JSON. Les
-règles métier et le format de stockage restent donc uniquement côté C++.
+L'interface n'appelle que le binaire (`--list`, `--add-book`), qui renvoie du
+JSON. Les règles métier et le format de stockage restent donc uniquement côté
+C++.
 
 ## Interface de test (maquette)
 

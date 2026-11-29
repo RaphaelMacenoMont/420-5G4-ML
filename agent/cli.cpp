@@ -97,11 +97,31 @@ void printError(const string& message) {
     cout << "{\"ok\":false,\"error\":\"" << jsonEscape(message) << "\"}\n";
 }
 
+// Retire les espaces (et sauts de ligne) autour d'une saisie.
+string trim(const string& value) {
+    const string blanks = " \t\r\n";
+    size_t start = value.find_first_not_of(blanks);
+    if (start == string::npos) {
+        return "";
+    }
+    size_t end = value.find_last_not_of(blanks);
+    return value.substr(start, end - start + 1);
+}
+
+// Le stockage est en pipes et une ligne par enregistrement : ces caracteres
+// casseraient le fichier si on les acceptait.
+bool hasForbiddenCharacter(const string& value) {
+    return value.find('|') != string::npos || value.find('\n') != string::npos ||
+           value.find('\r') != string::npos;
+}
+
 }  // namespace
 
 void printUsage(const char* programName) {
     cerr << "Usage: " << programName << " [--data-dir|-d <répertoire>]\n";
     cerr << "       " << programName << " -d <répertoire> --list\n";
+    cerr << "       " << programName
+         << " -d <répertoire> --add-book <titre> <auteur> <isbn>\n";
     cerr << "       " << programName << " -d <répertoire> --checkout <isbn> <identifiant>\n";
     cerr << "       " << programName << " -d <répertoire> --return <isbn>\n";
 }
@@ -132,6 +152,17 @@ bool parseCliArguments(int argc, char* argv[], CliOptions& options, string& erro
             if (!setCommand("list")) {
                 return false;
             }
+        } else if (arg == "--add-book") {
+            if (!setCommand("add-book")) {
+                return false;
+            }
+            if (i + 3 >= argc) {
+                error = arg + " nécessite un titre, un auteur et un ISBN.";
+                return false;
+            }
+            options.title = argv[++i];
+            options.author = argv[++i];
+            options.isbn = argv[++i];
         } else if (arg == "--checkout" || arg == "--return") {
             if (!setCommand(arg.substr(2))) {
                 return false;
@@ -190,6 +221,36 @@ int runCli(const CliOptions& options) {
     fileManager.loadLibraryData(library);
 
     if (options.command == "list") {
+        printState(library);
+        return 0;
+    }
+
+    if (options.command == "add-book") {
+        string title = trim(options.title);
+        string author = trim(options.author);
+        string isbn = trim(options.isbn);
+
+        if (title.empty() || author.empty() || isbn.empty()) {
+            printError("le titre, l'auteur et l'ISBN sont obligatoires.");
+            return 2;
+        }
+        if (hasForbiddenCharacter(title) || hasForbiddenCharacter(author) ||
+            hasForbiddenCharacter(isbn)) {
+            printError("les champs ne peuvent pas contenir « | » ni de retour à la ligne.");
+            return 2;
+        }
+        if (Book* existing = library.findBookByISBN(isbn)) {
+            printError("un livre avec l'ISBN " + isbn + " existe déjà (« " +
+                       existing->getTitle() + " »).");
+            return 2;
+        }
+
+        library.addBook(Book(title, author, isbn));
+        if (!fileManager.saveLibraryData(library)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 1;
+        }
+
         printState(library);
         return 0;
     }
