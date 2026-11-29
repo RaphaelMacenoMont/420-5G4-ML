@@ -258,8 +258,16 @@ class ListPanel(ctk.CTkFrame):
 
         self._count = len(labels)
         self.selected = None
+        # Le recyclage change la hauteur du contenu : sans cette remise en haut,
+        # la position de défilement de la liste précédente resterait appliquée
+        # et la nouvelle liste apparaîtrait décalée vers le bas, voire vide.
+        self.scroll_to_top()
         if self._count:
             self.select(min(max(select, 0), self._count - 1))
+
+    def scroll_to_top(self) -> None:
+        """Replace la liste au début (et recalcule la zone défilante)."""
+        self._scroll._parent_canvas.yview_moveto(0.0)
 
     def select(self, index: int) -> None:
         if not 0 <= index < self._count:
