@@ -1,8 +1,9 @@
 """Accès aux données de la bibliothèque par le binaire C++.
 
 L'interface ne lit pas les fichiers `.txt` : elle interroge le projet C++ en
-mode machine (`--list`, `--add-book`, `--checkout`, `--return`) et récupère du
-JSON. Les règles métier et le format de stockage restent donc côté C++.
+mode machine (`--list`, `--add-book`, `--add-user`, `--remove-book`,
+`--checkout`, `--return`) et récupère du JSON. Les règles métier et le format de
+stockage restent donc côté C++.
 """
 
 from __future__ import annotations
@@ -83,6 +84,10 @@ class LibraryBackend:
     def add_user(self, name: str, user_id: str) -> None:
         """Ajoute un utilisateur sans emprunt et récupère l'état à jour."""
         self._apply(self._run("--add-user", name, user_id))
+
+    def remove_book(self, isbn: str) -> None:
+        """Supprime un livre disponible et récupère l'état à jour."""
+        self._apply(self._run("--remove-book", isbn))
 
     def checkout(self, isbn: str, user_id: str) -> None:
         self._apply(self._run("--checkout", isbn, user_id))

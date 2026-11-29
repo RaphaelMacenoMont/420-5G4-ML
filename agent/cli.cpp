@@ -124,6 +124,7 @@ void printUsage(const char* programName) {
          << " -d <répertoire> --add-book <titre> <auteur> <isbn>\n";
     cerr << "       " << programName
          << " -d <répertoire> --add-user <nom> <identifiant>\n";
+    cerr << "       " << programName << " -d <répertoire> --remove-book <isbn>\n";
     cerr << "       " << programName << " -d <répertoire> --checkout <isbn> <identifiant>\n";
     cerr << "       " << programName << " -d <répertoire> --return <isbn>\n";
 }
@@ -175,6 +176,15 @@ bool parseCliArguments(int argc, char* argv[], CliOptions& options, string& erro
             }
             options.name = argv[++i];
             options.userId = argv[++i];
+        } else if (arg == "--remove-book") {
+            if (!setCommand("remove-book")) {
+                return false;
+            }
+            if (i + 1 >= argc) {
+                error = arg + " nécessite un ISBN.";
+                return false;
+            }
+            options.isbn = argv[++i];
         } else if (arg == "--checkout" || arg == "--return") {
             if (!setCommand(arg.substr(2))) {
                 return false;
@@ -286,6 +296,37 @@ int runCli(const CliOptions& options) {
         }
 
         library.addUser(User(name, userId));
+        if (!fileManager.saveLibraryData(library)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 1;
+        }
+
+        printState(library);
+        return 0;
+    }
+
+    if (options.command == "remove-book") {
+        string isbn = trim(options.isbn);
+        if (isbn.empty()) {
+            printError("l'ISBN est obligatoire.");
+            return 2;
+        }
+        Book* book = library.findBookByISBN(isbn);
+        if (book == nullptr) {
+            printError("aucun livre avec l'ISBN " + isbn + ".");
+            return 2;
+        }
+        if (!book->getAvailability()) {
+            string borrower = book->getBorrowerId();
+            if (User* user = library.findUserById(borrower)) {
+                borrower = user->getName();
+            }
+            printError("suppression impossible : « " + book->getTitle() +
+                       " » est emprunté par " + borrower + ".");
+            return 2;
+        }
+
+        library.removeBook(isbn);
         if (!fileManager.saveLibraryData(library)) {
             printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
             return 1;

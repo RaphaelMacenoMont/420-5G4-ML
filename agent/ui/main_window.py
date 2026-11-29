@@ -1,8 +1,8 @@
 """Fenêtre principale : livres et utilisateurs lus via le binaire C++.
 
-L'ajout de livre et d'utilisateur est branché sur les commandes machine
-`--add-book` et `--add-user`. Les autres actions (emprunt, retour, suppression)
-restent visibles mais désactivées tant que leurs commandes ne sont pas branchées.
+L'ajout de livre et d'utilisateur (`--add-book`, `--add-user`) ainsi que la
+suppression de livre (`--remove-book`) sont branchés. Emprunter et Retourner
+restent visibles mais désactivés tant que leurs commandes ne sont pas branchées.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ class MainWindow(ctk.CTk):
             (
                 ("Emprunter", lambda: None),
                 ("Retourner", lambda: None),
-                ("Supprimer", lambda: None),
+                ("Supprimer", self._delete_book),
             ),
         )
         self._actions.grid(row=1, column=0, sticky="ew")
@@ -289,8 +289,9 @@ class MainWindow(ctk.CTk):
         self._info.set_fields(
             self._book_fields(item) if isinstance(item, Book) else self._user_fields(item)
         )
-        # Emprunt, retour et suppression ne sont pas encore branchés.
-        self._actions.set_enabled(False, False, False)
+        # Emprunt et retour ne sont pas encore branchés ; la suppression ne
+        # concerne que les livres.
+        self._actions.set_enabled(False, False, isinstance(item, Book))
 
     def _add_book(self) -> None:
         FormDialog(
@@ -357,6 +358,41 @@ class MainWindow(ctk.CTk):
         )
         self._list.select(index)
         self._list.see(index)
+
+    def _delete_book(self) -> None:
+        item = self._current_item()
+        if not isinstance(item, Book):
+            return
+        FormDialog(
+            self,
+            "Supprimer un livre",
+            (),
+            on_submit=self._submit_delete,
+            submit_label="Supprimer",
+            message=(
+                f"Supprimer « {item.title} » de la bibliothèque ?\n"
+                "Cette action est définitive."
+            ),
+        ).open()
+
+    def _submit_delete(self, _values: list[str]) -> str | None:
+        """Supprime le livre sélectionné ; renvoie l'erreur éventuelle."""
+        item = self._current_item()
+        if not isinstance(item, Book):
+            return "Aucun livre sélectionné."
+        index = self._selected
+        title = item.title
+        try:
+            self._backend.remove_book(item.isbn)
+        except BackendError as error:
+            return str(error)
+
+        self.reload(notice=f"Livre supprimé : {title}")
+        if self._items:
+            position = min(index, len(self._items) - 1)
+            self._list.select(position)
+            self._list.see(position)
+        return None
 
     def _book_fields(self, book: Book) -> list[tuple[str, str]]:
         if book.available:

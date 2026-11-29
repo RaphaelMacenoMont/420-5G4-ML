@@ -5,7 +5,7 @@
 
 // Options lues sur la ligne de commande.
 // command vide = menu interactif ; sinon "list", "add-book", "add-user",
-// "checkout" ou "return".
+// "remove-book", "checkout" ou "return".
 struct CliOptions {
     std::string dataDir;
     std::string command;

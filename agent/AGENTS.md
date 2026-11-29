@@ -24,10 +24,10 @@ cmake --build build -j
 - Menu is interactive stdin. Smoke-test with piped input, e.g.
   `printf '0\n' | ./build/bibliotheque -d data`.
 - Machine mode used by the Python UI: `--list`, `--add-book <titre> <auteur>
-  <isbn>`, `--add-user <nom> <id>`, `--checkout <isbn> <id>` and
-  `--return <isbn>` print one line of JSON on stdout. `--list` is read-only;
-  the others save the data files. Errors go to stderr and the exit code is `2`
-  when the operation is refused.
+  <isbn>`, `--add-user <nom> <id>`, `--remove-book <isbn>`,
+  `--checkout <isbn> <id>` and `--return <isbn>` print one line of JSON on
+  stdout. `--list` is read-only; the others save the data files. Errors go to
+  stderr and the exit code is `2` when the operation is refused.
 
 ## Layout
 
@@ -65,9 +65,9 @@ python app.py                  # -d ../data --binary ../build/bibliotheque
 - Entry point `app.py`, window class in `main_window.py`, data access in
   `backend.py`, reusable widgets in `components.py`/`theme.py`.
 - Needs X11 (`DISPLAY` + mounted X socket, provided by the devcontainer).
-- Book and user creation are wired (`components.FormDialog` →
-  `backend.add_book` / `backend.add_user`); the other action buttons are shown
-  but disabled.
+- Book and user creation plus book deletion are wired
+  (`components.FormDialog` → `backend.add_book` / `backend.add_user` /
+  `backend.remove_book`); Emprunter and Retourner are shown but disabled.
 - Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
   `app.after(500, app.destroy)`, `app.mainloop()`.
 - `test_interface.py` is the standalone component gallery on fake data; it does

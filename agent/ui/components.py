@@ -394,10 +394,12 @@ class StatusBar(ctk.CTkLabel):
 
 
 class FormDialog(ctk.CTkToplevel):
-    """Fenêtre modale de saisie, réutilisable d'un formulaire à l'autre.
+    """Fenêtre modale réutilisable : formulaire de saisie ou confirmation.
 
     `on_submit` reçoit les valeurs (dans l'ordre des champs) et renvoie `None`
     en cas de succès, ou un message d'erreur à afficher sans fermer la fenêtre.
+    Sans champ (`fields=()`), la fenêtre sert de confirmation : le texte
+    `message` est alors affiché sous le titre.
     """
 
     def __init__(
@@ -407,6 +409,7 @@ class FormDialog(ctk.CTkToplevel):
         fields: Sequence[tuple[str, str]],
         on_submit: Callable[[list[str]], str | None],
         submit_label: str = "Ajouter",
+        message: str = "",
     ) -> None:
         super().__init__(master)
         self.withdraw()
@@ -431,21 +434,32 @@ class FormDialog(ctk.CTkToplevel):
             text_color=theme.ON_DARK,
         ).pack(pady=(theme.GAP, theme.GAP // 2))
 
-        form = ctk.CTkFrame(card, fg_color="transparent")
-        form.pack(fill="x", padx=theme.GAP + 6)
+        if message:
+            ctk.CTkLabel(
+                card,
+                text=message,
+                font=theme.font(theme.FONT_BODY),
+                text_color=theme.ON_DARK,
+                anchor="w",
+                justify="left",
+                wraplength=290,
+            ).pack(fill="x", padx=theme.GAP + 6, pady=(0, theme.GAP - 2))
 
         self._entries: list[SearchField] = []
-        for label, placeholder in fields:
-            ctk.CTkLabel(
-                form,
-                text=label.upper(),
-                font=theme.font(theme.FONT_SMALL),
-                text_color=theme.MUTED,
-                anchor="w",
-            ).pack(fill="x")
-            entry = SearchField(form, placeholder=placeholder, height=44, width=320)
-            entry.pack(fill="x", pady=(2, theme.GAP - 4))
-            self._entries.append(entry)
+        if fields:
+            form = ctk.CTkFrame(card, fg_color="transparent")
+            form.pack(fill="x", padx=theme.GAP + 6)
+            for label, placeholder in fields:
+                ctk.CTkLabel(
+                    form,
+                    text=label.upper(),
+                    font=theme.font(theme.FONT_SMALL),
+                    text_color=theme.MUTED,
+                    anchor="w",
+                ).pack(fill="x")
+                entry = SearchField(form, placeholder=placeholder, height=44, width=320)
+                entry.pack(fill="x", pady=(2, theme.GAP - 4))
+                self._entries.append(entry)
 
         self._error = ctk.CTkLabel(
             card,
@@ -454,7 +468,7 @@ class FormDialog(ctk.CTkToplevel):
             text_color=theme.ACTIVE,
             anchor="w",
             justify="left",
-            wraplength=330,
+            wraplength=330 if fields else 290,
         )
         self._error.pack(fill="x", padx=theme.GAP + 6)
 
@@ -476,7 +490,7 @@ class FormDialog(ctk.CTkToplevel):
             height=44,
             width=150,
             font_size=theme.FONT_LABEL,
-        ).pack(side="right")
+        ).pack(side="right", padx=(theme.GAP + 6, 0))
 
         # Les événements clavier d'un champ remontent jusqu'à la fenêtre.
         self.bind("<Escape>", lambda _event: self.close())
@@ -503,6 +517,8 @@ class FormDialog(ctk.CTkToplevel):
         self.lift()
         if self._entries:
             self._entries[0].focus_set()
+        else:
+            self.focus_set()
 
     def close(self) -> None:
         try:
