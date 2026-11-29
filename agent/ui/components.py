@@ -398,9 +398,11 @@ class FormDialog(ctk.CTkToplevel):
 
     `on_submit` reçoit les valeurs (dans l'ordre des champs) et renvoie `None`
     en cas de succès, ou un message d'erreur à afficher sans fermer la fenêtre.
-    `initial` permet de préremplir les champs. Sans champ (`fields=()`), la
-    fenêtre sert de confirmation : le texte `message` est alors affiché sous le
-    titre.
+    `initial` permet de préremplir les champs. `select` remplace la saisie par
+    une liste déroulante : `(libellé, ((texte affiché, valeur), ...))` et la
+    valeur choisie est transmise seule. Sans champ (`fields=()` ni `select`),
+    la fenêtre sert de confirmation : le texte `message` est alors affiché sous
+    le titre.
     """
 
     def __init__(
@@ -412,6 +414,7 @@ class FormDialog(ctk.CTkToplevel):
         submit_label: str = "Ajouter",
         message: str = "",
         initial: Sequence[str] = (),
+        select: tuple[str, Sequence[tuple[str, str]]] | None = None,
     ) -> None:
         super().__init__(master)
         self.withdraw()
@@ -444,7 +447,7 @@ class FormDialog(ctk.CTkToplevel):
                 text_color=theme.ON_DARK,
                 anchor="w",
                 justify="left",
-                wraplength=330 if fields else 290,
+                wraplength=330 if fields or select else 290,
             ).pack(fill="x", padx=theme.GAP + 6, pady=(0, theme.GAP - 2))
 
         self._entries: list[SearchField] = []
@@ -465,6 +468,47 @@ class FormDialog(ctk.CTkToplevel):
                     entry.insert(0, initial[position])
                 self._entries.append(entry)
 
+        self._select: ctk.CTkOptionMenu | None = None
+        self._select_values: dict[str, str] = {}
+        if select is not None:
+            label, choices = select
+            form = ctk.CTkFrame(card, fg_color="transparent")
+            form.pack(fill="x", padx=theme.GAP + 6)
+            ctk.CTkLabel(
+                form,
+                text=label.upper(),
+                font=theme.font(theme.FONT_SMALL),
+                text_color=theme.MUTED,
+                anchor="w",
+            ).pack(fill="x")
+            displays = [display for display, _value in choices]
+            self._select_values = dict(choices)
+            wanted = initial[0] if initial else ""
+            current = next(
+                (display for display, value in choices if value == wanted),
+                displays[0] if displays else "",
+            )
+            self._select = ctk.CTkOptionMenu(
+                form,
+                values=displays,
+                width=360,
+                height=44,
+                corner_radius=theme.pill_radius(44),
+                fg_color=theme.ON_DARK,
+                button_color=theme.ON_DARK,
+                button_hover_color=theme.SURFACE_HOVER,
+                text_color=theme.ACTIVE,
+                dropdown_fg_color=theme.ON_DARK,
+                dropdown_hover_color=theme.SURFACE_HOVER,
+                dropdown_text_color=theme.ACTIVE,
+                font=theme.font(theme.FONT_BODY),
+                dropdown_font=theme.font(theme.FONT_SMALL),
+                dynamic_resizing=False,
+                anchor="w",
+            )
+            self._select.set(current)
+            self._select.pack(fill="x", pady=(2, theme.GAP - 4))
+
         self._error = ctk.CTkLabel(
             card,
             text="",
@@ -472,7 +516,7 @@ class FormDialog(ctk.CTkToplevel):
             text_color=theme.ACTIVE,
             anchor="w",
             justify="left",
-            wraplength=330 if fields else 290,
+            wraplength=330 if fields or select else 290,
         )
         self._error.pack(fill="x", padx=theme.GAP + 6)
 
@@ -521,6 +565,8 @@ class FormDialog(ctk.CTkToplevel):
         self.lift()
         if self._entries:
             self._entries[0].focus_set()
+        elif self._select is not None:
+            self._select.focus_set()
         else:
             self.focus_set()
 
@@ -532,7 +578,10 @@ class FormDialog(ctk.CTkToplevel):
         self.destroy()
 
     def _submit(self) -> None:
-        values = [entry.get().strip() for entry in self._entries]
+        if self._select is not None:
+            values = [self._select_values.get(self._select.get(), "")]
+        else:
+            values = [entry.get().strip() for entry in self._entries]
         error = self._on_submit(values)
         if error:
             self._error.configure(text=error)

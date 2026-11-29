@@ -293,10 +293,10 @@ class MainWindow(ctk.CTk):
         )
         if isinstance(item, User):
             self._last_user_id = item.user_id
-        # Emprunter ne concerne que les livres disponibles, retourner les
-        # livres empruntés, supprimer les livres.
+        # Emprunter ne concerne que les livres disponibles et suppose au moins
+        # un utilisateur, retourner les livres empruntés, supprimer les livres.
         self._actions.set_enabled(
-            isinstance(item, Book) and item.available,
+            isinstance(item, Book) and item.available and bool(self._backend.users),
             isinstance(item, Book) and not item.available,
             isinstance(item, Book),
         )
@@ -356,16 +356,24 @@ class MainWindow(ctk.CTk):
 
     def _borrow(self) -> None:
         item = self._current_item()
-        if not isinstance(item, Book) or not item.available:
+        users = sorted(
+            self._backend.users,
+            key=lambda user: (normalize(user.name), user.user_id),
+        )
+        if not isinstance(item, Book) or not item.available or not users:
             return
         FormDialog(
             self,
             "Emprunter un livre",
-            (("Identifiant de l'utilisateur", "ex. USR001"),),
+            (),
             on_submit=self._submit_borrow,
             submit_label="Emprunter",
             message=f"« {item.title} » — ISBN {item.isbn}",
             initial=(self._last_user_id,),
+            select=(
+                "Utilisateur",
+                tuple((f"{user.name} ({user.user_id})", user.user_id) for user in users),
+            ),
         ).open()
 
     def _submit_borrow(self, values: list[str]) -> str | None:
@@ -373,7 +381,7 @@ class MainWindow(ctk.CTk):
         item = self._current_item()
         if not isinstance(item, Book):
             return "Aucun livre sélectionné."
-        user_id = values[0].strip()
+        user_id = values[0].strip() if values else ""
         if not user_id:
             return "L'identifiant de l'utilisateur est obligatoire."
         try:

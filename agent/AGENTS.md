@@ -67,7 +67,8 @@ python app.py                  # -d ../data --binary ../build/bibliotheque
 - Needs X11 (`DISPLAY` + mounted X socket, provided by the devcontainer).
 - Book and user creation, book deletion, borrowing and returning are wired
   (`components.FormDialog` → `backend.add_book` / `backend.add_user` /
-  `backend.remove_book` / `backend.checkout` / `backend.return_book`).
+  `backend.remove_book` / `backend.checkout` / `backend.return_book`); the loan
+  dialog picks the user from a dropdown of `Nom (identifiant)`.
 - Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
   `app.after(500, app.destroy)`, `app.mainloop()`.
 - `test_interface.py` is the standalone component gallery on fake data; it does

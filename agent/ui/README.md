@@ -56,11 +56,12 @@ Sur l'onglet Livre, le bouton « Supprimer » demande confirmation puis appelle
 affiché dans le dialogue ; sinon le livre disparaît de la liste et le statut
 indique sa suppression.
 
-Le bouton « Emprunter » s'active pour un livre disponible sélectionné. Le
-dialogue rappelle le livre et demande l'identifiant de l'utilisateur, prérempli
-avec le dernier utilisateur consulté dans l'onglet Utilisateur. Il appelle
-`--checkout` : un identifiant inconnu ou un livre déjà emprunté est refusé avec
-le message du binaire, sinon le panneau d'info passe à « Emprunté par … » et le
+Le bouton « Emprunter » s'active pour un livre disponible sélectionné (et au
+moins un utilisateur enregistré). Le dialogue rappelle le livre et propose une
+liste déroulante des utilisateurs, libellés « Nom (identifiant) » et triés par
+nom, présélectionnée sur le dernier utilisateur consulté dans l'onglet
+Utilisateur. Il appelle `--checkout` : un livre déjà emprunté est refusé avec le
+message du binaire, sinon le panneau d'info passe à « Emprunté par … » et le
 statut indique l'emprunt.
 
 Le bouton « Retourner » s'active pour un livre emprunté sélectionné. Après
