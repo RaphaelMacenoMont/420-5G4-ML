@@ -23,14 +23,20 @@ cmake --build build -j
   (`-Wall -Wextra -Wpedantic`, C++17, no extensions).
 - Menu is interactive stdin. Smoke-test with piped input, e.g.
   `printf '0\n' | ./build/bibliotheque -d data`.
+- Machine mode used by the Python UI: `--list`, `--checkout <isbn> <id>` and
+  `--return <isbn>` print one line of JSON on stdout. `--list` is read-only;
+  the other two save the data files. Errors go to stderr and the exit code is
+  `2` when the operation is refused.
 
 ## Layout
 
-- `main.cpp` — CLI arg parsing and the menu loop; all UI text is French.
+- `main.cpp` — menu loop (French text); argument parsing lives in `cli.*`.
+- `cli.*` — `-d/--data-dir` parsing, `--help`, and the JSON machine commands.
 - `library.*` — in-memory store (`unique_ptr<Book/User>`), search, loan, stats.
-- `filemanager.*` — pipe-separated persistence plus `.backup` copies.
+- `filemanager.*` — pipe-separated persistence plus `.backup` copies. The
+  third constructor argument (`verbose`) silences its messages for JSON output.
 - `book.*`, `user.*` — models and their (de)serialization.
-- `data/` — sample fixtures (42 books, 25 users) used with `-d data`.
+- `data/` — sample fixtures (41 books, 25 users) used with `-d data`.
 
 ## Data format (when editing fixtures directly)
 
@@ -42,20 +48,26 @@ cmake --build build -j
 
 ## Python UI (`ui/`)
 
-Minimal customtkinter window. `customtkinter` is not installed system-wide; use
-the project venv.
+Customtkinter window that displays the books and users by calling the C++
+binary (`backend.py` wraps `--list`). It never reads or writes the `.txt` files
+itself. `customtkinter` is not installed system-wide; use the project venv.
 
 ```bash
 cd agent/ui
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python app.py
+python app.py                  # -d ../data --binary ../build/bibliotheque
 ```
 
-- Entry point `app.py`, window class in `main_window.py`.
+- Entry point `app.py`, window class in `main_window.py`, data access in
+  `backend.py`, reusable widgets in `components.py`/`theme.py`.
 - Needs X11 (`DISPLAY` + mounted X socket, provided by the devcontainer).
-- Headless-safe smoke test: `MainWindow()`, `app.after(500, app.destroy)`, `app.mainloop()`.
+- Read-only for now: the action buttons are shown but disabled.
+- Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
+  `app.after(500, app.destroy)`, `app.mainloop()`.
+- `test_interface.py` is the standalone component gallery on fake data; it does
+  not touch the backend.
 
 ## Gotchas
 

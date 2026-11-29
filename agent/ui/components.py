@@ -59,6 +59,8 @@ class PillButton(ctk.CTkButton):
         return self._variant
 
     def set_variant(self, variant: str) -> None:
+        if variant == self._variant:
+            return
         fg, hover, text_color = VARIANTS[variant]
         self._variant = variant
         self.configure(fg_color=fg, hover_color=hover, text_color=text_color)
@@ -207,6 +209,7 @@ class ListPanel(ctk.CTkFrame):
         )
         self._on_select = on_select
         self._rows: list[ListRow] = []
+        self._count = 0
         self.selected: int | None = None
 
         self._scroll = ctk.CTkScrollableFrame(
@@ -220,28 +223,37 @@ class ListPanel(ctk.CTkFrame):
         self._scroll.pack(fill="both", expand=True, padx=theme.PADDING, pady=theme.PADDING)
         self._scroll.grid_columnconfigure(0, weight=1)
 
-    def set_items(self, labels: Sequence[str]) -> None:
-        for row in self._rows:
-            row.destroy()
-        self._rows = []
-        self.selected = None
-        for index, label in enumerate(labels):
-            row = ListRow(
-                self._scroll,
-                label,
-                command=lambda i=index: self.select(i),
-            )
-            row.grid(row=index, column=0, sticky="ew", pady=(0, theme.GAP - 4))
+    def set_items(self, labels: Sequence[str], select: int = 0) -> None:
+        """Affiche `labels` en recyclant les lignes existantes.
+
+        Reconstruire les boutons à chaque frappe coûtait plusieurs centaines de
+        millisecondes : on garde donc une réserve de lignes et on ne fait que
+        changer leur texte et leur visibilité.
+        """
+        while len(self._rows) < len(labels):
+            index = len(self._rows)
+            row = ListRow(self._scroll, "", command=lambda i=index: self.select(i))
             self._rows.append(row)
-        if self._rows:
-            self.select(0)
+
+        for index, row in enumerate(self._rows):
+            if index < len(labels):
+                row.configure(text=labels[index])
+                row.set_variant("button")
+                row.grid(row=index, column=0, sticky="ew", pady=(0, theme.GAP - 4))
+            else:
+                row.grid_remove()
+
+        self._count = len(labels)
+        self.selected = None
+        if self._count:
+            self.select(min(max(select, 0), self._count - 1))
 
     def select(self, index: int) -> None:
-        if not 0 <= index < len(self._rows):
+        if not 0 <= index < self._count:
             return
         self.selected = index
-        for i, row in enumerate(self._rows):
-            row.set_selected(i == index)
+        for i in range(self._count):
+            self._rows[i].set_selected(i == index)
         if self._on_select is not None:
             self._on_select(index)
 
@@ -262,10 +274,10 @@ class InfoPanel(ctk.CTkFrame):
             font=theme.font(theme.FONT_TITLE, "bold"),
             text_color=theme.ON_DARK,
         )
-        self._title.pack(pady=(theme.PADDING + 4, theme.PADDING))
+        self._title.pack(pady=(theme.GAP - 2, theme.GAP - 4))
 
         self._body = ctk.CTkFrame(self, fg_color="transparent")
-        self._body.pack(fill="both", expand=True, padx=theme.PADDING + 6, pady=(0, theme.PADDING))
+        self._body.pack(fill="both", expand=True, padx=theme.PADDING + 6, pady=(0, theme.GAP))
         self._body.grid_columnconfigure(0, weight=1)
 
     def set_title(self, text: str) -> None:
@@ -292,7 +304,7 @@ class InfoPanel(ctk.CTkFrame):
                 justify="left",
                 wraplength=260,
             )
-            content.grid(row=row * 2 + 1, column=0, sticky="w", pady=(0, theme.GAP - 2))
+            content.grid(row=row * 2 + 1, column=0, sticky="w", pady=(0, theme.GAP - 8))
 
     def set_message(self, message: str) -> None:
         for child in self._body.winfo_children():

@@ -14,3 +14,18 @@ $ make
 
 Il contient 2 fichiers `books.txt`et `users.txt` que vous pouvez utilisez pour tester votre code.
 Pour ca il suffit de donner chemin vers le repertoire data avec l'application `bibliotheque -d <chemin verrs data>`
+
+# Mode machine (interface graphique)
+
+Le binaire peut aussi renvoyer son état en JSON, sans passer par le menu :
+
+```bash
+./build/bibliotheque -d data --list
+./build/bibliotheque -d data --checkout <isbn> <identifiant>
+./build/bibliotheque -d data --return <isbn>
+```
+
+`--list` ne modifie rien. `--checkout` et `--return` appliquent la règle métier
+correspondante, sauvegardent les fichiers puis renvoient l'état à jour. Le JSON
+est écrit sur stdout, les erreurs sur stderr, et le code de sortie vaut `2` si
+l'opération est refusée. L'interface de `ui/` utilise ce mode comme backend.

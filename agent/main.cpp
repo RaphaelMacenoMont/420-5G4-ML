@@ -1,10 +1,10 @@
 #include <iostream>
 #include <limits>
 #include <string>
-#include <filesystem>
 
-#include "library.h"
+#include "cli.h"
 #include "filemanager.h"
+#include "library.h"
 
 using namespace std;
 
@@ -45,39 +45,32 @@ string getInput(const string& prompt) {
     return input;
 }
 
-void printUsage(const char* programName) {
-    cerr << "Usage: " << programName << " [--data-dir|-d <répertoire>]\n";
-}
-
 int main(int argc, char* argv[]) {
-    string dataDir;
+    CliOptions options;
+    string error;
 
-    for (int i = 1; i < argc; ++i) {
-        string arg = argv[i];
-        if (arg == "--data-dir" || arg == "-d") {
-            if (i + 1 >= argc) {
-                cerr << "Erreur : " << arg << " nécessite un répertoire.\n";
-                printUsage(argv[0]);
-                return 1;
-            }
-            dataDir = argv[++i];
-        } else {
-            cerr << "Erreur : argument inconnu '" << arg << "'.\n";
-            printUsage(argv[0]);
-            return 1;
-        }
+    if (!parseCliArguments(argc, argv, options, error)) {
+        cerr << "Erreur : " << error << "\n";
+        printUsage(argv[0]);
+        return 1;
+    }
+
+    if (options.help) {
+        printUsage(argv[0]);
+        return 0;
+    }
+
+    // Mode machine : sortie JSON, pas de menu.
+    if (!options.command.empty()) {
+        return runCli(options);
     }
 
     string booksFile;
     string usersFile;
-    if (!dataDir.empty()) {
-        if (!filesystem::is_directory(dataDir)) {
-            cerr << "Erreur : le répertoire " << dataDir << " n'existe pas.\n";
-            printUsage(argv[0]);
-            return 1;
-        }
-        booksFile = (filesystem::path(dataDir) / "books.txt").string();
-        usersFile = (filesystem::path(dataDir) / "users.txt").string();
+    if (!resolveDataFiles(options.dataDir, booksFile, usersFile, error)) {
+        cerr << "Erreur : " << error << "\n";
+        printUsage(argv[0]);
+        return 1;
     }
 
     Library library;

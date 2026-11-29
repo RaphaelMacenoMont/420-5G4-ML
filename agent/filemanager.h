@@ -11,10 +11,11 @@ class FileManager {
 private:
     string booksFileName;
     string usersFileName;
+    bool verbose;  // false en mode machine : la sortie doit rester du JSON
 
 public:
     // Constructor
-    FileManager(const string& booksFile, const string& usersFile);
+    FileManager(const string& booksFile, const string& usersFile, bool verbose = true);
     
     // File operations
     bool saveLibraryData(Library& library);

@@ -1,6 +1,8 @@
 # Interface graphique (customtkinter)
 
-Fenêtre minimale de l'application de gestion de bibliothèque.
+Fenêtre de l'application de gestion de bibliothèque. Elle affiche les livres et
+les utilisateurs du projet C++ en interrogeant le binaire `bibliotheque` en mode
+machine : aucun accès direct aux fichiers `.txt`.
 
 ## Installation
 
@@ -13,11 +15,38 @@ pip install -r requirements.txt
 
 ## Lancement
 
+Compiler d'abord le projet C++ (voir `agent/README.md`) :
+
+```bash
+cd agent
+cmake -S . -B build
+cmake --build build -j
+```
+
+Puis lancer l'interface :
+
 ```bash
 cd agent/ui
 source .venv/bin/activate
 python app.py
 ```
+
+Options :
+
+- `-d/--data-dir` : répertoire contenant `books.txt` et `users.txt`
+  (défaut : `agent/data`).
+- `--binary` : binaire C++ interrogé (défaut : `agent/build/bibliotheque`).
+
+## État actuel
+
+Lecture seule : onglets Livre et Utilisateur, recherche (titre, auteur, ISBN,
+nom, identifiant), panneaux d'info, compteurs et bouton « Rafraîchir ».
+
+Les boutons Emprunter / Retourner / Supprimer sont visibles mais désactivés en
+attendant le branchement des commandes d'écriture.
+
+L'interface appelle `bibliotheque -d <dir> --list`, qui renvoie du JSON. Les
+règles métier et le format de stockage restent donc uniquement côté C++.
 
 ## Interface de test (maquette)
 
@@ -35,9 +64,6 @@ python test_interface.py
   panneau d'info et boutons Emprunter / Retourner / Supprimer.
 - Vue « Galerie de composants » (bouton en bas à droite) : chaque composant
   présenté dans tous ses états, plus la palette.
-
-`app.py` reste la fenêtre principale tant que l'interface n'est pas câblée au
-backend.
 
 ## Affichage (X11)
 
