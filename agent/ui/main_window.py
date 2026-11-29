@@ -1,8 +1,8 @@
 """Fenêtre principale : livres et utilisateurs lus via le binaire C++.
 
-L'ajout de livre est branché sur la commande machine `--add-book`. Les autres
-actions (emprunt, retour, suppression) restent visibles mais désactivées tant
-que leurs commandes ne sont pas branchées.
+L'ajout de livre et d'utilisateur est branché sur les commandes machine
+`--add-book` et `--add-user`. Les autres actions (emprunt, retour, suppression)
+restent visibles mais désactivées tant que leurs commandes ne sont pas branchées.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ class MainWindow(ctk.CTk):
         self._status = StatusBar(footer)
         self._status.grid(row=0, column=0, sticky="w", padx=(0, theme.GAP))
 
-        self._add_button = PillButton(
+        self._add_book_button = PillButton(
             footer,
             "Ajouter un livre",
             command=self._add_book,
@@ -135,7 +135,18 @@ class MainWindow(ctk.CTk):
             width=160,
             font_size=theme.FONT_SMALL,
         )
-        self._add_button.grid(row=0, column=1, sticky="e", padx=(0, theme.GAP))
+        self._add_book_button.grid(row=0, column=1, sticky="e", padx=(0, theme.GAP))
+
+        self._add_user_button = PillButton(
+            footer,
+            "Ajouter un utilisateur",
+            command=self._add_user,
+            height=34,
+            width=180,
+            font_size=theme.FONT_SMALL,
+        )
+        self._add_user_button.grid(row=0, column=1, sticky="e", padx=(0, theme.GAP))
+        self._add_user_button.grid_remove()
 
         PillButton(
             footer,
@@ -246,9 +257,11 @@ class MainWindow(ctk.CTk):
         self._search.clear()
         self._search.set_placeholder(SEARCH_PLACEHOLDERS[index])
         if index == 0:
-            self._add_button.grid()
+            self._add_book_button.grid()
+            self._add_user_button.grid_remove()
         else:
-            self._add_button.grid_remove()
+            self._add_book_button.grid_remove()
+            self._add_user_button.grid()
         self._refresh()
 
     def _on_search(self, _text: str) -> None:
@@ -303,17 +316,47 @@ class MainWindow(ctk.CTk):
 
         self._search.clear()
         self.reload(notice=f"Livre ajouté : {title}")
+        self._reveal(isbn)
+        return None
+
+    def _add_user(self) -> None:
+        FormDialog(
+            self,
+            "Ajouter un utilisateur",
+            (
+                ("Nom", "Nom de l'utilisateur"),
+                ("Identifiant", "Identifiant de l'utilisateur"),
+            ),
+            on_submit=self._submit_user,
+        ).open()
+
+    def _submit_user(self, values: list[str]) -> str | None:
+        """Crée l'utilisateur ; renvoie le message d'erreur à afficher, ou None."""
+        name, user_id = values
+        if not name or not user_id:
+            return "Le nom et l'identifiant sont obligatoires."
+        try:
+            self._backend.add_user(name, user_id)
+        except BackendError as error:
+            return str(error)
+
+        self._search.clear()
+        self.reload(notice=f"Utilisateur ajouté : {name}")
+        self._reveal(user_id)
+        return None
+
+    def _reveal(self, key: str) -> None:
+        """Sélectionne et amène dans la vue l'élément dont la clé est `key`."""
         index = next(
             (
                 position
                 for position, item in enumerate(self._items)
-                if isinstance(item, Book) and item.isbn == isbn
+                if self._key(item) == key
             ),
             0,
         )
         self._list.select(index)
         self._list.see(index)
-        return None
 
     def _book_fields(self, book: Book) -> list[tuple[str, str]]:
         if book.available:

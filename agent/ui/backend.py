@@ -80,6 +80,10 @@ class LibraryBackend:
         """Ajoute un livre disponible et récupère l'état à jour."""
         self._apply(self._run("--add-book", title, author, isbn))
 
+    def add_user(self, name: str, user_id: str) -> None:
+        """Ajoute un utilisateur sans emprunt et récupère l'état à jour."""
+        self._apply(self._run("--add-user", name, user_id))
+
     def checkout(self, isbn: str, user_id: str) -> None:
         self._apply(self._run("--checkout", isbn, user_id))
 

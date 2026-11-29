@@ -47,12 +47,16 @@ et ISBN, puis appelle `bibliotheque -d <dir> --add-book`. Un ISBN déjà présen
 ou un champ vide est refusé, avec le message du binaire affiché dans le
 dialogue. Le nouveau livre apparaît dans la liste et est sélectionné.
 
+De même, l'onglet Utilisateur propose « Ajouter un utilisateur » (nom et
+identifiant, via `--add-user`). Un identifiant déjà présent est refusé ; le
+nouvel utilisateur, sans emprunt, apparaît dans la liste et est sélectionné.
+
 Les boutons Emprunter / Retourner / Supprimer sont visibles mais désactivés en
 attendant le branchement de leurs commandes.
 
-L'interface n'appelle que le binaire (`--list`, `--add-book`), qui renvoie du
-JSON. Les règles métier et le format de stockage restent donc uniquement côté
-C++.
+L'interface n'appelle que le binaire (`--list`, `--add-book`, `--add-user`), qui
+renvoie du JSON. Les règles métier et le format de stockage restent donc
+uniquement côté C++.
 
 ## Interface de test (maquette)
 

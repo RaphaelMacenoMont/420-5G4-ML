@@ -4,14 +4,15 @@
 #include <string>
 
 // Options lues sur la ligne de commande.
-// command vide = menu interactif ; sinon "list", "add-book", "checkout" ou
-// "return".
+// command vide = menu interactif ; sinon "list", "add-book", "add-user",
+// "checkout" ou "return".
 struct CliOptions {
     std::string dataDir;
     std::string command;
     std::string title;
     std::string author;
     std::string isbn;
+    std::string name;
     std::string userId;
     bool help = false;
 };

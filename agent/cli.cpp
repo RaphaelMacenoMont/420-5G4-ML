@@ -122,6 +122,8 @@ void printUsage(const char* programName) {
     cerr << "       " << programName << " -d <répertoire> --list\n";
     cerr << "       " << programName
          << " -d <répertoire> --add-book <titre> <auteur> <isbn>\n";
+    cerr << "       " << programName
+         << " -d <répertoire> --add-user <nom> <identifiant>\n";
     cerr << "       " << programName << " -d <répertoire> --checkout <isbn> <identifiant>\n";
     cerr << "       " << programName << " -d <répertoire> --return <isbn>\n";
 }
@@ -163,6 +165,16 @@ bool parseCliArguments(int argc, char* argv[], CliOptions& options, string& erro
             options.title = argv[++i];
             options.author = argv[++i];
             options.isbn = argv[++i];
+        } else if (arg == "--add-user") {
+            if (!setCommand("add-user")) {
+                return false;
+            }
+            if (i + 2 >= argc) {
+                error = arg + " nécessite un nom et un identifiant.";
+                return false;
+            }
+            options.name = argv[++i];
+            options.userId = argv[++i];
         } else if (arg == "--checkout" || arg == "--return") {
             if (!setCommand(arg.substr(2))) {
                 return false;
@@ -246,6 +258,34 @@ int runCli(const CliOptions& options) {
         }
 
         library.addBook(Book(title, author, isbn));
+        if (!fileManager.saveLibraryData(library)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 1;
+        }
+
+        printState(library);
+        return 0;
+    }
+
+    if (options.command == "add-user") {
+        string name = trim(options.name);
+        string userId = trim(options.userId);
+
+        if (name.empty() || userId.empty()) {
+            printError("le nom et l'identifiant sont obligatoires.");
+            return 2;
+        }
+        if (hasForbiddenCharacter(name) || hasForbiddenCharacter(userId)) {
+            printError("les champs ne peuvent pas contenir « | » ni de retour à la ligne.");
+            return 2;
+        }
+        if (User* existing = library.findUserById(userId)) {
+            printError("un utilisateur avec l'identifiant " + userId + " existe déjà (« " +
+                       existing->getName() + " »).");
+            return 2;
+        }
+
+        library.addUser(User(name, userId));
         if (!fileManager.saveLibraryData(library)) {
             printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
             return 1;

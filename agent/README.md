@@ -22,12 +22,14 @@ Le binaire peut aussi renvoyer son état en JSON, sans passer par le menu :
 ```bash
 ./build/bibliotheque -d data --list
 ./build/bibliotheque -d data --add-book <titre> <auteur> <isbn>
+./build/bibliotheque -d data --add-user <nom> <identifiant>
 ./build/bibliotheque -d data --checkout <isbn> <identifiant>
 ./build/bibliotheque -d data --return <isbn>
 ```
 
-`--list` ne modifie rien. `--add-book`, `--checkout` et `--return` appliquent la
-règle métier correspondante, sauvegardent les fichiers puis renvoient l'état à
-jour. Un livre ajouté est toujours disponible. Le JSON est écrit sur stdout, les
-erreurs sur stderr, et le code de sortie vaut `2` si l'opération est refusée.
+`--list` ne modifie rien. `--add-book`, `--add-user`, `--checkout` et `--return`
+appliquent la règle métier correspondante, sauvegardent les fichiers puis
+renvoient l'état à jour. Un livre ajouté est toujours disponible et un
+utilisateur ajouté n'a aucun emprunt. Le JSON est écrit sur stdout, les erreurs
+sur stderr, et le code de sortie vaut `2` si l'opération est refusée.
 L'interface de `ui/` utilise ce mode comme backend.
