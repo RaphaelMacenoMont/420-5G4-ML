@@ -1,0 +1,345 @@
+"""Composants réutilisables de l'interface, calqués sur MaquetteUI.png.
+
+Chaque composant est autonome : il reçoit ses données et ses callbacks, et
+expose des méthodes `set_...()` pour changer d'état sans reconstruire le widget.
+"""
+
+from __future__ import annotations
+
+from typing import Callable, Sequence
+
+import customtkinter as ctk
+
+import theme
+
+VARIANTS = {
+    "surface": (theme.SURFACE, theme.SURFACE_HOVER, theme.ACTIVE),
+    "button": (theme.BUTTON, theme.BUTTON_HOVER, theme.ON_DARK),
+    "hover": (theme.BUTTON_HOVER, theme.BUTTON_HOVER, theme.ON_DARK),
+    "selected": (theme.ACTIVE, theme.ACTIVE_HOVER, theme.ON_DARK),
+}
+
+
+class PillButton(ctk.CTkButton):
+    """Bouton entièrement arrondi, décliné en variantes du thème."""
+
+    def __init__(
+        self,
+        master,
+        text: str,
+        command: Callable | None = None,
+        variant: str = "button",
+        height: int = theme.PILL_HEIGHT,
+        width: int = 140,
+        font_size: int = theme.FONT_LABEL,
+        anchor: str = "center",
+        **kwargs,
+    ) -> None:
+        fg, hover, text_color = VARIANTS[variant]
+        super().__init__(
+            master,
+            text=text,
+            command=command,
+            width=width,
+            height=height,
+            corner_radius=theme.pill_radius(height),
+            fg_color=fg,
+            hover_color=hover,
+            text_color=text_color,
+            text_color_disabled=theme.DISABLED_TEXT,
+            font=theme.font(font_size),
+            anchor=anchor,
+            border_width=0,
+            **kwargs,
+        )
+        self._variant = variant
+
+    @property
+    def variant(self) -> str:
+        return self._variant
+
+    def set_variant(self, variant: str) -> None:
+        fg, hover, text_color = VARIANTS[variant]
+        self._variant = variant
+        self.configure(fg_color=fg, hover_color=hover, text_color=text_color)
+
+    def set_selected(self, selected: bool) -> None:
+        self.set_variant("selected" if selected else "button")
+
+    def set_enabled(self, enabled: bool) -> None:
+        self.configure(state="normal" if enabled else "disabled")
+
+
+class ListRow(PillButton):
+    """Ligne-pilule de la liste (texte aligné à gauche)."""
+
+    def __init__(
+        self,
+        master,
+        text: str,
+        command: Callable | None = None,
+        width: int = 200,
+        **kwargs,
+    ) -> None:
+        super().__init__(
+            master,
+            text,
+            command=command,
+            height=theme.ROW_HEIGHT,
+            width=width,
+            anchor="w",
+            **kwargs,
+        )
+
+
+class SearchField(ctk.CTkEntry):
+    """Champ de recherche blanc, arrondi, avec texte d'invite."""
+
+    def __init__(
+        self,
+        master,
+        on_change: Callable[[str], None] | None = None,
+        placeholder: str = "Rechercher",
+        width: int = 280,
+        height: int = theme.PILL_HEIGHT,
+    ) -> None:
+        self._on_change = on_change
+        super().__init__(
+            master,
+            placeholder_text=placeholder,
+            width=width,
+            height=height,
+            corner_radius=theme.pill_radius(height),
+            fg_color=theme.ON_DARK,
+            text_color=theme.ACTIVE,
+            placeholder_text_color=theme.BUTTON,
+            border_width=0,
+            font=theme.font(theme.FONT_LABEL),
+        )
+        # Pas de textvariable : customtkinter n'active pas le texte d'invite
+        # lorsqu'une variable est associée au champ.
+        self.bind("<KeyRelease>", self._handle_change)
+
+    def _handle_change(self, _event=None) -> None:
+        if self._on_change is not None:
+            self._on_change(self.get())
+
+    def clear(self) -> None:
+        """Vide le champ et réaffiche le texte d'invite.
+
+        `CTkEntry.delete()` ne remet pas l'invite lorsque le champ a déjà reçu
+        le focus une fois : on la réactive donc nous-mêmes, mais uniquement si
+        le curseur n'est pas réellement dans le champ (sinon la frappe suivante
+        s'ajouterait au texte d'invite).
+        """
+        self.delete(0, "end")
+        if self.focus_get() is not self._entry:
+            self._activate_placeholder()
+
+
+class TabBar(ctk.CTkFrame):
+    """Barre d'onglets en pilules, un seul onglet actif à la fois."""
+
+    def __init__(
+        self,
+        master,
+        tabs: Sequence[str],
+        on_select: Callable[[int, str], None] | None = None,
+        active: int = 0,
+        height: int = theme.TOPBAR_HEIGHT,
+        **kwargs,
+    ) -> None:
+        super().__init__(
+            master,
+            fg_color=theme.SURFACE,
+            corner_radius=theme.RADIUS_PANEL,
+            height=height,
+            **kwargs,
+        )
+        self._on_select = on_select
+        self._buttons: list[PillButton] = []
+        self._index = 0
+        pad = (height - theme.PILL_HEIGHT) // 2
+        for index, label in enumerate(tabs):
+            button = PillButton(
+                self,
+                label,
+                command=lambda i=index: self.select(i),
+                width=126,
+            )
+            button.pack(
+                side="left",
+                padx=(theme.GAP if index else pad, 0),
+                pady=pad,
+            )
+            self._buttons.append(button)
+        if self._buttons:
+            self.select(active, notify=False)
+
+    @property
+    def active(self) -> int:
+        return self._index
+
+    def select(self, index: int, notify: bool = True) -> None:
+        if not 0 <= index < len(self._buttons):
+            return
+        self._index = index
+        for i, button in enumerate(self._buttons):
+            button.set_selected(i == index)
+        if notify and self._on_select is not None:
+            self._on_select(index, self._buttons[index].cget("text"))
+
+
+class ListPanel(ctk.CTkFrame):
+    """Panneau arrondi contenant une liste défilante de lignes-pilules."""
+
+    def __init__(
+        self,
+        master,
+        on_select: Callable[[int], None] | None = None,
+        **kwargs,
+    ) -> None:
+        super().__init__(
+            master,
+            fg_color=theme.SURFACE,
+            corner_radius=theme.RADIUS_PANEL,
+            **kwargs,
+        )
+        self._on_select = on_select
+        self._rows: list[ListRow] = []
+        self.selected: int | None = None
+
+        self._scroll = ctk.CTkScrollableFrame(
+            self,
+            fg_color="transparent",
+            corner_radius=0,
+            scrollbar_fg_color=theme.SURFACE,
+            scrollbar_button_color=theme.SURFACE_HOVER,
+            scrollbar_button_hover_color=theme.BUTTON,
+        )
+        self._scroll.pack(fill="both", expand=True, padx=theme.PADDING, pady=theme.PADDING)
+        self._scroll.grid_columnconfigure(0, weight=1)
+
+    def set_items(self, labels: Sequence[str]) -> None:
+        for row in self._rows:
+            row.destroy()
+        self._rows = []
+        self.selected = None
+        for index, label in enumerate(labels):
+            row = ListRow(
+                self._scroll,
+                label,
+                command=lambda i=index: self.select(i),
+            )
+            row.grid(row=index, column=0, sticky="ew", pady=(0, theme.GAP - 4))
+            self._rows.append(row)
+        if self._rows:
+            self.select(0)
+
+    def select(self, index: int) -> None:
+        if not 0 <= index < len(self._rows):
+            return
+        self.selected = index
+        for i, row in enumerate(self._rows):
+            row.set_selected(i == index)
+        if self._on_select is not None:
+            self._on_select(index)
+
+
+class InfoPanel(ctk.CTkFrame):
+    """Carte d'information : un titre centré puis une liste clé/valeur."""
+
+    def __init__(self, master, title: str = "Info", **kwargs) -> None:
+        super().__init__(
+            master,
+            fg_color=theme.SURFACE,
+            corner_radius=theme.RADIUS_PANEL,
+            **kwargs,
+        )
+        self._title = ctk.CTkLabel(
+            self,
+            text=title,
+            font=theme.font(theme.FONT_TITLE, "bold"),
+            text_color=theme.ON_DARK,
+        )
+        self._title.pack(pady=(theme.PADDING + 4, theme.PADDING))
+
+        self._body = ctk.CTkFrame(self, fg_color="transparent")
+        self._body.pack(fill="both", expand=True, padx=theme.PADDING + 6, pady=(0, theme.PADDING))
+        self._body.grid_columnconfigure(0, weight=1)
+
+    def set_title(self, text: str) -> None:
+        self._title.configure(text=text)
+
+    def set_fields(self, fields: Sequence[tuple[str, str]]) -> None:
+        for child in self._body.winfo_children():
+            child.destroy()
+        for row, (key, value) in enumerate(fields):
+            caption = ctk.CTkLabel(
+                self._body,
+                text=key.upper(),
+                font=theme.font(theme.FONT_SMALL),
+                text_color=theme.MUTED,
+                anchor="w",
+            )
+            caption.grid(row=row * 2, column=0, sticky="w")
+            content = ctk.CTkLabel(
+                self._body,
+                text=value,
+                font=theme.font(theme.FONT_BODY, "bold"),
+                text_color=theme.ACTIVE,
+                anchor="w",
+                justify="left",
+                wraplength=260,
+            )
+            content.grid(row=row * 2 + 1, column=0, sticky="w", pady=(0, theme.GAP - 2))
+
+    def set_message(self, message: str) -> None:
+        for child in self._body.winfo_children():
+            child.destroy()
+        ctk.CTkLabel(
+            self._body,
+            text=message,
+            font=theme.font(theme.FONT_BODY, "bold"),
+            text_color=theme.ACTIVE,
+            anchor="w",
+            justify="left",
+            wraplength=260,
+        ).grid(row=0, column=0, sticky="w")
+
+
+class ActionBar(ctk.CTkFrame):
+    """Empilement vertical des boutons d'action."""
+
+    def __init__(
+        self,
+        master,
+        actions: Sequence[tuple[str, Callable[[], None]]],
+        **kwargs,
+    ) -> None:
+        super().__init__(master, fg_color="transparent", **kwargs)
+        self.buttons: list[PillButton] = []
+        for label, callback in actions:
+            button = PillButton(self, label, command=callback, height=theme.ACTION_HEIGHT)
+            button.pack(fill="x", pady=(0, theme.GAP - 2))
+            self.buttons.append(button)
+
+    def set_enabled(self, *states: bool) -> None:
+        for button, state in zip(self.buttons, states):
+            button.set_enabled(state)
+
+
+class StatusBar(ctk.CTkLabel):
+    """Ligne de statut discrète, sur le fond de la fenêtre."""
+
+    def __init__(self, master, text: str = "") -> None:
+        super().__init__(
+            master,
+            text=text,
+            font=theme.font(theme.FONT_SMALL),
+            text_color=theme.MUTED,
+            anchor="w",
+        )
+
+    def set_status(self, text: str) -> None:
+        self.configure(text=text)
