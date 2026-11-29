@@ -122,14 +122,43 @@ bool FileManager::fileExists(const string& filename) {
 }
 
 // Create backup
-void FileManager::createBackup() {
-    if (fileExists(booksFileName)) {
-        filesystem::copy_file(booksFileName, booksFileName + ".backup");
+bool FileManager::createBackup(std::vector<std::string>* created) {
+    bool anySource = false;
+    bool ok = true;
+
+    auto copyOne = [&](const string& fileName) {
+        if (!fileExists(fileName)) {
+            return;
+        }
+        anySource = true;
+        const string backupName = fileName + ".backup";
+        std::error_code error;
+        filesystem::copy_file(fileName, backupName,
+                              filesystem::copy_options::overwrite_existing, error);
+        if (error) {
+            ok = false;
+            if (verbose) {
+                cout << "Erreur : Impossible de sauvegarder " << fileName << " vers "
+                     << backupName << " (" << error.message() << ").\n";
+            }
+            return;
+        }
+        if (created != nullptr) {
+            created->push_back(backupName);
+        }
+    };
+
+    copyOne(booksFileName);
+    copyOne(usersFileName);
+
+    if (!anySource) {
+        if (verbose) {
+            cout << "Aucun fichier de données à sauvegarder.\n";
+        }
+        return false;
     }
-    
-    if (fileExists(usersFileName)) {
-        filesystem::copy_file(usersFileName, usersFileName + ".backup");
+    if (ok && verbose) {
+        cout << "Fichiers de sauvegarde créés.\n";
     }
-    
-    cout << "Fichiers de sauvegarde créés.\n";
+    return ok;
 }

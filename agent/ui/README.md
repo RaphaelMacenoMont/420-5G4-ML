@@ -40,7 +40,13 @@ Options :
 ## État actuel
 
 Onglets Livre et Utilisateur, recherche (titre, auteur, ISBN, nom, identifiant),
-panneaux d'info, compteurs et bouton « Rafraîchir ».
+panneaux d'info, compteurs, bouton « Rafraîchir » et bouton « Sauvegarder »
+dans la barre du haut.
+
+« Sauvegarder » appelle `--backup` : les fichiers de données sont copiés vers
+`books.txt.backup` et `users.txt.backup` dans le répertoire `-d`, comme
+l'option 13 du menu. Une sauvegarde existante est remplacée, sans confirmation
+ni modification des données elles-mêmes ; le statut indique le résultat.
 
 L'onglet Livre ajoute un filtre d'état au-dessus de la liste : « Tous »,
 « Disponibles » ou « Empruntés ». Le filtre se cumule avec la recherche, reste
@@ -78,8 +84,8 @@ retour. Un livre déjà disponible ou inconnu est refusé avec le message du
 binaire.
 
 L'interface n'appelle que le binaire (`--list`, `--add-book`, `--add-user`,
-`--remove-book`, `--checkout`, `--return`), qui renvoie du JSON. Les règles
-métier et le format de stockage restent donc uniquement côté C++.
+`--remove-book`, `--checkout`, `--return`, `--backup`), qui renvoie du JSON.
+Les règles métier et le format de stockage restent donc uniquement côté C++.
 
 ## Interface de test (maquette)
 

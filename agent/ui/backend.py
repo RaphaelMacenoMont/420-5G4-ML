@@ -2,8 +2,8 @@
 
 L'interface ne lit pas les fichiers `.txt` : elle interroge le projet C++ en
 mode machine (`--list`, `--add-book`, `--add-user`, `--remove-book`,
-`--checkout`, `--return`) et récupère du JSON. Les règles métier et le format de
-stockage restent donc côté C++.
+`--checkout`, `--return`, `--backup`) et récupère du JSON. Les règles métier et
+le format de stockage restent donc côté C++.
 """
 
 from __future__ import annotations
@@ -94,6 +94,15 @@ class LibraryBackend:
 
     def return_book(self, isbn: str) -> None:
         self._apply(self._run("--return", isbn))
+
+    def backup(self) -> list[str]:
+        """Crée/écrase `books.txt.backup` et `users.txt.backup`.
+
+        Renvoie les noms des copies réalisées (sans leur répertoire).
+        """
+        payload = self._run("--backup")
+        self._apply(payload)
+        return [Path(name).name for name in payload.get("backup", ())]
 
     # --- Consultation ------------------------------------------------------
 

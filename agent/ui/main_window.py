@@ -88,7 +88,21 @@ class MainWindow(ctk.CTk):
             on_change=self._on_search,
             placeholder=SEARCH_PLACEHOLDERS[0],
         )
-        self._search.grid(row=0, column=1, sticky="ew", padx=(theme.GAP, 13), pady=13)
+        self._search.grid(
+            row=0,
+            column=1,
+            sticky="ew",
+            padx=(theme.GAP, theme.GAP),
+            pady=13,
+        )
+
+        self._backup_button = PillButton(
+            header,
+            "Sauvegarder",
+            command=self._backup,
+            width=130,
+        )
+        self._backup_button.grid(row=0, column=2, sticky="e", padx=(0, 13), pady=13)
 
     def _build_body(self) -> None:
         body = ctk.CTkFrame(self, fg_color=theme.BACKGROUND, corner_radius=0)
@@ -194,6 +208,17 @@ class MainWindow(ctk.CTk):
             return
         self._refresh()
 
+    def _backup(self) -> None:
+        """Crée les fichiers `.backup` à côté des fichiers de données."""
+        try:
+            self._backend.backup()
+        except BackendError as error:
+            self._status.set_status(f"Erreur : {error}")
+            return
+        self._cancel_search()
+        self._notice = "Sauvegarde créée"
+        self._refresh()
+
     def _refresh(self) -> None:
         previous = self._current_item()
         needle = normalize(self._search.get()).strip()
@@ -251,7 +276,12 @@ class MainWindow(ctk.CTk):
         if needle or self._filter_active:
             count = len(self._items)
             plural = "s" if count != 1 else ""
-            base = f"{count} résultat{plural} sur {len(self._source())} — {base}"
+            result = f"{count} résultat{plural} sur {len(self._source())}"
+            # En cas de message d'action, on garde les compteurs globaux : la
+            # ligne complète déborderait de la barre de statut.
+            if self._notice:
+                return f"{self._notice} — {base}"
+            return f"{result} — {base}"
         if self._notice:
             return f"{self._notice} — {base}"
         return base

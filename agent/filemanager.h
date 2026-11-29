@@ -2,6 +2,7 @@
 #define FILEMANAGER_H
 
 #include <string>
+#include <vector>
 
 #include "library.h"
 
@@ -29,7 +30,11 @@ public:
     
     // Utility methods
     bool fileExists(const string& filename);
-    void createBackup();
+
+    // Copie books.txt et users.txt vers *.backup (ecrase l'ancienne copie).
+    // Renseigne `created` avec les chemins des copies realisees, si fourni.
+    // Retourne false si aucun fichier source n'existe ou si une copie echoue.
+    bool createBackup(std::vector<std::string>* created = nullptr);
 };
 
 #endif

@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <iostream>
+#include <vector>
 
 #include "cli.h"
 #include "filemanager.h"
@@ -83,13 +84,23 @@ void printStats(Library& library) {
          << ",\"users\":" << library.getAllUsers().size() << '}';
 }
 
-void printState(Library& library) {
+void printState(Library& library, const vector<string>* backup = nullptr) {
     cout << "{\"ok\":true,";
     printBooks(library);
     cout << ',';
     printUsers(library);
     cout << ',';
     printStats(library);
+    if (backup != nullptr) {
+        cout << ",\"backup\":[";
+        for (size_t i = 0; i < backup->size(); ++i) {
+            if (i > 0) {
+                cout << ',';
+            }
+            cout << '"' << jsonEscape((*backup)[i]) << '"';
+        }
+        cout << ']';
+    }
     cout << "}\n";
 }
 
@@ -127,6 +138,7 @@ void printUsage(const char* programName) {
     cerr << "       " << programName << " -d <répertoire> --remove-book <isbn>\n";
     cerr << "       " << programName << " -d <répertoire> --checkout <isbn> <identifiant>\n";
     cerr << "       " << programName << " -d <répertoire> --return <isbn>\n";
+    cerr << "       " << programName << " -d <répertoire> --backup\n";
 }
 
 bool parseCliArguments(int argc, char* argv[], CliOptions& options, string& error) {
@@ -153,6 +165,10 @@ bool parseCliArguments(int argc, char* argv[], CliOptions& options, string& erro
             options.help = true;
         } else if (arg == "--list") {
             if (!setCommand("list")) {
+                return false;
+            }
+        } else if (arg == "--backup") {
+            if (!setCommand("backup")) {
                 return false;
             }
         } else if (arg == "--add-book") {
@@ -244,6 +260,20 @@ int runCli(const CliOptions& options) {
 
     if (options.command == "list") {
         printState(library);
+        return 0;
+    }
+
+    if (options.command == "backup") {
+        if (!fileManager.fileExists(booksFile) && !fileManager.fileExists(usersFile)) {
+            printError("aucun fichier de données à sauvegarder.");
+            return 2;
+        }
+        vector<string> created;
+        if (!fileManager.createBackup(&created)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 2;
+        }
+        printState(library, &created);
         return 0;
     }
 
