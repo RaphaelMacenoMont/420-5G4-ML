@@ -34,6 +34,7 @@ sauvegardent les fichiers puis renvoient l'état à jour. Un livre ajouté est
 toujours disponible, un utilisateur ajouté n'a aucun emprunt, et un livre
 emprunté ne peut pas être supprimé. Un emprunt est refusé si l'ISBN ou
 l'utilisateur est inconnu, ou si le livre est déjà emprunté (le message nomme
-alors l'emprunteur). Le JSON est écrit sur stdout, les erreurs sur stderr, et
-le code de sortie vaut `2` si l'opération est refusée. L'interface de `ui/`
-utilise ce mode comme backend.
+alors l'emprunteur) ; un retour est refusé si le livre est inconnu ou n'est pas
+emprunté. Le JSON est écrit sur stdout, les erreurs sur stderr, et le code de
+sortie vaut `2` si l'opération est refusée. L'interface de `ui/` utilise ce
+mode comme backend.

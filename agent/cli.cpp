@@ -372,28 +372,33 @@ int runCli(const CliOptions& options) {
         return 0;
     }
 
-    bool ok = false;
-    string message;
     if (options.command == "return") {
-        ok = library.returnBook(options.isbn);
-        if (!ok) {
-            message = "retour impossible : vérifiez l'ISBN et que le livre est emprunté.";
+        string isbn = trim(options.isbn);
+        if (isbn.empty()) {
+            printError("l'ISBN est obligatoire.");
+            return 2;
         }
-    } else {
-        cerr << "Erreur : commande inconnue '" << options.command << "'.\n";
-        return 1;
+        Book* book = library.findBookByISBN(isbn);
+        if (book == nullptr) {
+            printError("aucun livre avec l'ISBN " + isbn + ".");
+            return 2;
+        }
+        if (book->getAvailability()) {
+            printError("retour impossible : « " + book->getTitle() +
+                       " » n'est pas emprunté.");
+            return 2;
+        }
+
+        library.returnBook(isbn);
+        if (!fileManager.saveLibraryData(library)) {
+            printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
+            return 1;
+        }
+
+        printState(library);
+        return 0;
     }
 
-    if (!ok) {
-        printError(message);
-        return 2;
-    }
-
-    if (!fileManager.saveLibraryData(library)) {
-        printError("sauvegarde impossible : vérifiez les droits sur le répertoire de données.");
-        return 1;
-    }
-
-    printState(library);
-    return 0;
+    cerr << "Erreur : commande inconnue '" << options.command << "'.\n";
+    return 1;
 }

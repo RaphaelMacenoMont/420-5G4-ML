@@ -65,9 +65,9 @@ python app.py                  # -d ../data --binary ../build/bibliotheque
 - Entry point `app.py`, window class in `main_window.py`, data access in
   `backend.py`, reusable widgets in `components.py`/`theme.py`.
 - Needs X11 (`DISPLAY` + mounted X socket, provided by the devcontainer).
-- Book and user creation, book deletion and borrowing are wired
+- Book and user creation, book deletion, borrowing and returning are wired
   (`components.FormDialog` → `backend.add_book` / `backend.add_user` /
-  `backend.remove_book` / `backend.checkout`); Retourner is shown but disabled.
+  `backend.remove_book` / `backend.checkout` / `backend.return_book`).
 - Headless-safe smoke test: `MainWindow(LibraryBackend(...))`,
   `app.after(500, app.destroy)`, `app.mainloop()`.
 - `test_interface.py` is the standalone component gallery on fake data; it does

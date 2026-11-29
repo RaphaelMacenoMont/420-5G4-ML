@@ -63,12 +63,15 @@ avec le dernier utilisateur consulté dans l'onglet Utilisateur. Il appelle
 le message du binaire, sinon le panneau d'info passe à « Emprunté par … » et le
 statut indique l'emprunt.
 
-Retourner reste visible mais désactivé en attendant le branchement de sa
-commande.
+Le bouton « Retourner » s'active pour un livre emprunté sélectionné. Après
+confirmation (titre et emprunteur rappelés), il appelle `--return` : le livre
+redevient disponible, le panneau d'info l'indique et le statut annonce le
+retour. Un livre déjà disponible ou inconnu est refusé avec le message du
+binaire.
 
 L'interface n'appelle que le binaire (`--list`, `--add-book`, `--add-user`,
-`--remove-book`, `--checkout`), qui renvoie du JSON. Les règles métier et le
-format de stockage restent donc uniquement côté C++.
+`--remove-book`, `--checkout`, `--return`), qui renvoie du JSON. Les règles
+métier et le format de stockage restent donc uniquement côté C++.
 
 ## Interface de test (maquette)
 

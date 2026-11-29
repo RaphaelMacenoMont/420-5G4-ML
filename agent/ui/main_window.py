@@ -1,8 +1,8 @@
 """Fenêtre principale : livres et utilisateurs lus via le binaire C++.
 
 L'ajout de livre et d'utilisateur (`--add-book`, `--add-user`), l'emprunt
-(`--checkout`) et la suppression de livre (`--remove-book`) sont branchés.
-Retourner reste visible mais désactivé tant que sa commande n'est pas branchée.
+(`--checkout`), le retour (`--return`) et la suppression de livre
+(`--remove-book`) sont branchés.
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ class MainWindow(ctk.CTk):
             side,
             (
                 ("Emprunter", self._borrow),
-                ("Retourner", lambda: None),
+                ("Retourner", self._return_book),
                 ("Supprimer", self._delete_book),
             ),
         )
@@ -293,11 +293,11 @@ class MainWindow(ctk.CTk):
         )
         if isinstance(item, User):
             self._last_user_id = item.user_id
-        # Emprunter ne concerne que les livres disponibles, supprimer les
-        # livres ; Retourner n'est pas encore branché.
+        # Emprunter ne concerne que les livres disponibles, retourner les
+        # livres empruntés, supprimer les livres.
         self._actions.set_enabled(
             isinstance(item, Book) and item.available,
-            False,
+            isinstance(item, Book) and not item.available,
             isinstance(item, Book),
         )
 
@@ -386,6 +386,37 @@ class MainWindow(ctk.CTk):
         self._last_user_id = user_id
         self.reload(notice=f"Livre emprunté : {item.title} — {borrower}")
         self._reveal(item.isbn)
+        return None
+
+    def _return_book(self) -> None:
+        item = self._current_item()
+        if not isinstance(item, Book) or item.available:
+            return
+        FormDialog(
+            self,
+            "Retourner un livre",
+            (),
+            on_submit=self._submit_return,
+            submit_label="Retourner",
+            message=(
+                f"Retourner « {item.title} » ?\n"
+                f"Emprunté par {self._backend.borrower_name(item)}."
+            ),
+        ).open()
+
+    def _submit_return(self, _values: list[str]) -> str | None:
+        """Enregistre le retour ; renvoie le message d'erreur à afficher, ou None."""
+        item = self._current_item()
+        if not isinstance(item, Book):
+            return "Aucun livre sélectionné."
+        isbn, title = item.isbn, item.title
+        try:
+            self._backend.return_book(isbn)
+        except BackendError as error:
+            return str(error)
+
+        self.reload(notice=f"Livre retourné : {title}")
+        self._reveal(isbn)
         return None
 
     def _reveal(self, key: str) -> None:
