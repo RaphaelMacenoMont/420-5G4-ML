@@ -42,3 +42,5 @@ est refusé si le livre est inconnu ou n'est pas emprunté. Une sauvegarde
 Le JSON est écrit sur stdout, les erreurs sur stderr, et le code de sortie
 vaut `2` si l'opération est refusée. L'interface de `ui/` utilise ce mode
 comme backend.
+
+### Readme Projet

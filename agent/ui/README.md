@@ -109,3 +109,5 @@ python test_interface.py
 Le devcontainer monte le socket X11 et transmet `DISPLAY`. Si la fenêtre ne
 s'affiche pas (`couldn't connect to display`), vérifier que `DISPLAY` est défini
 et que le serveur X de l'hôte autorise la connexion (`xhost +local:`).
+
+### Readme UI
